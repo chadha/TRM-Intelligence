@@ -98,7 +98,7 @@ function moneyPlane() {
 function agentPlane() {
   const W = 150, H = 54, top = 36, bot = 252, X = [35, 225, 415, 605, 795];
   const upper = [['Question', 'plain language'], ['Supervisor', 'scope + policies'], ['Revenue', 'KPIs + channels'], ['Profitability', 'USALI P&amp;L'], ['Root cause', 'anomalies']];
-  const lower = [['Human approval', 'role-gated'], ['Impact', 'observed closes'], ['Decision', 'Gemini synthesis'], ['Risk challenge', 'stress test'], ['Opportunity', 'ranked recovery']];
+  const lower = [['Human approval', 'role-gated'], ['Impact', 'observed closes'], ['Decision', 'LLM synthesis'], ['Risk challenge', 'stress test'], ['Opportunity', 'ranked recovery']];
   let s = '';
   for (let i = 0; i < 4; i++) {
     s += flow(`M${X[i] + W} ${top + H / 2}H${X[i + 1] - 3}`);
@@ -127,9 +127,9 @@ function systemPlane() {
   s += node(530, 36, W, H, 'Agent pipeline', '8 agents + RAG', { tag: 'AI' });
   s += node(530, 138, W, H, 'Financial engine', 'deterministic', { tag: 'CORE' });
   s += node(530, 240, W, H, 'Decision store', 'in-memory + audit', { tag: 'GOV' });
-  s += node(790, 36, W, H, 'Gemini', 'fallback if absent', { tag: 'EXT' });
+  s += node(790, 36, W, H, 'Nebius LLM', 'Gemini fallback', { tag: 'EXT' });
   s += node(790, 138, W, H, 'Synthetic ledgers', '5 hotels, 13 months', { tag: 'DATA' });
-  s += node(790, 240, W, H, 'Evaluation suite', '22 scenarios', { tag: 'TEST' });
+  s += node(790, 240, W, H, 'Evaluation suite', '23 scenarios', { tag: 'TEST' });
   return s;
 }
 
