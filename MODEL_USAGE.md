@@ -14,7 +14,7 @@ TRM Intelligence enforces a **Zero-LLM-Arithmetic** rule:
 
 ## 2. Open-Weight Models via Nebius Token Factory (Primary Runtime)
 
-All live AI investigations in TRM Intelligence route server-side to **Nebius Token Factory** (`https://api.tokenfactory.nebius.com/v1/chat/completions`) using OpenAI-compatible JSON-object completions and server-side authentication (`process.env.NEBIUS_API_KEY`).
+All live AI investigations attempt server-side inference through **Nebius Token Factory first** (`https://api.tokenfactory.nebius.com/v1/chat/completions`) using OpenAI-compatible JSON-object completions and server-side authentication (`process.env.NEBIUS_API_KEY`).
 
 ### A. Primary Production Open Model
 - **Model ID:** `Qwen/Qwen3-30B-A3B-Instruct-2507`
@@ -29,10 +29,12 @@ All live AI investigations in TRM Intelligence route server-side to **Nebius Tok
 - **Why Selected:**
   - **100% root-cause accuracy** and **100% structured Zod schema validity** across all 5 ground-truth benchmark scenarios (`BENCH-RUN-500528`).
   - **0% failure rate** on Nebius Token Factory serverless endpoints.
-  - **Ultra-low unit economics:** Average **$0.000539 per investigation** (~2.55x cheaper than `openai/gpt-oss-120b` on Nebius and ~6.73x cheaper than `gemini-4-hydrogen` on succeeded calls).
+  - **Ultra-low unit economics:** Average **$0.000539 per investigation** (~2.55x lower observed inference cost than `openai/gpt-oss-120b` on Nebius; Gemini cost comparison is limited to one successful call and is not statistically robust).
   - **Open-weight sovereignty & auditability:** Multi-property hotel groups handling sensitive P&L and payroll data benefit from open-weight models deployable on European cloud infrastructure (Nebius) without closed-model lock-in.
 
 ### B. Secondary Open Model Baseline (Benchmark Arm Only)
+
+The recorded benchmark run `BENCH-RUN-500528` used `openai/gpt-oss-120b` as its secondary Nebius arm. Keep `NEBIUS_BASELINE_MODEL` explicitly set to that model when reproducing this exact comparison; the application can resolve a different available model if the configured ID is unavailable, so always record the resolved model ID with each benchmark run.
 - **Model ID:** `openai/gpt-oss-120b`
 - **Provider:** Nebius Token Factory Serverless (`api.tokenfactory.nebius.com`)
 - **Published Pricing Reference:** `$0.15 / 1M input tokens`, `$0.60 / 1M output tokens`
@@ -62,7 +64,7 @@ Every model response passes through `InvestigationSynthesisSchema` (Zod) in `src
 - **Execution Cascade:**
   1. **Tier 1 (Primary):** Nebius Token Factory (`Qwen/Qwen3-30B-A3B-Instruct-2507`) — live open-weight reasoning.
   2. **Tier 2 (Secondary Cloud Fallback):** Gemini (`gemini-4-hydrogen`) — only if Tier 1 fails or is unconfigured.
-  3. **Tier 3 (Guaranteed Zero-Downtime Floor):** Deterministic USALI Synthesizer (`deterministic-usali-engine-v1`) — 1.6 ms latency, `$0.00` cost, 100% schema valid.
+  3. **Tier 3 (Guaranteed Deterministic Floor):** Deterministic USALI Synthesizer (`deterministic-usali-engine-v1`) — 1.6 ms latency, `$0.00` cost, 100% schema valid.
 
 ---
 

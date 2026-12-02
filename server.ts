@@ -80,9 +80,13 @@ const recordOutcomeSchema = z.object({
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT ?? 3000);
 
   app.use(express.json({ limit: '1mb' }));
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok', service: 'trm-intelligence' });
+  });
+
   app.use('/api', attachTenantAndRoleContext);
 
   // 1. Bootstrap & Reference Metadata (exposes non-secret provider readiness only)

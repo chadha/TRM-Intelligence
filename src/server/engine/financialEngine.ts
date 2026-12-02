@@ -188,7 +188,7 @@ export class FinancialIntelligenceEngine {
 
     // Distinct USALI financial tiers
     const gop = round2(totalDepartmentalProfit - undistributedOperatingExpenses);
-    const ffeReserve = round2(totalRevenue * 0.04); // 4% industry standard FF&E replacement reserve
+    const ffeReserve = round2(totalRevenue * 0.04); // Synthetic-demo assumption: 4% of total revenue; configurable, not a universal USALI-mandated rate.
     const operatingProfit = round2(gop - ffeReserve);
     const operatingCashFlowProxy = round2(operatingProfit + workingCapitalAdj);
 

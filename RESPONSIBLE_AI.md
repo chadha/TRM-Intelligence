@@ -8,7 +8,7 @@ TRM Intelligence is engineered for enterprise hospitality finance where hallucin
 
 - **Clear Disclosure:** All financial ledgers, departmental P&Ls, OTA channel breakdowns, F&B outlet margins, and historical recovery pilots represent a **deterministic synthetic hotel portfolio** (**Aurelia Hospitality Group**, 5 European properties, 13 months `2025-10`–`2026-10`, seed `20261001`).
 - **Always-Visible UI Notice:** A persistent disclosure banner at the top of the application explicitly labels the dataset as synthetic (`Synthetic Demo Dataset · Seed 20261001`) so no stakeholder mistakes demonstration figures for audited production books.
-- **No Unverified Claims:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 verified realized`) and **Observed Post-Close Realized Profit** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
+- **Clear Separation of Forecast and Observation:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 observed post-close amount recorded`) and **Observed Post-Close Financial Variance** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
 
 ---
 
@@ -18,7 +18,7 @@ TRM Intelligence is a **decision-support system**, never an autonomous financial
 - **No Silent Execution:** The AI can investigate anomalies, quantify estimated profit impact, surface adversarial counter-risks, and rank actions—but it **cannot** alter OTA parity, change restaurant prices, modify housekeeping schedules, or commit budget without an explicit human decision.
 - **Structured Executive Approval Gate:** Authorized roles (**General Manager**, **Group Revenue Manager**, **Finance Director**) must explicitly **Approve**, **Modify**, **Defer**, or **Reject** each proposed opportunity with rationale notes (`POST /api/opportunities/:id/decision`).
 - **Closed-Loop Accountability:** Post-implementation outcomes (`POST /api/opportunities/:id/record-outcome`) record observed post-close profit vs. forecast variance so management can audit whether AI-assisted recommendations delivered real value.
-- **Immutable Audit Trail:** Every AI investigation, approval, rejection, post-close measurement, and evaluation run writes an immutable timestamped record (`GET /api/audit-logs`) capturing actor, role, action type, entity ID, and summary.
+- **Append-Only Prototype Audit Trail:** Every AI investigation, approval, rejection, post-close measurement, and evaluation run writes an append-only timestamped record within the running prototype process (`GET /api/audit-logs`) capturing actor, role, action type, entity ID, and summary.
 
 ---
 
@@ -56,3 +56,8 @@ Implemented and server-enforced in `src/server/security/rbac.ts` (verified via l
 - **SSRF Protection:** `NEBIUS_BASE_URL` is restricted to HTTPS endpoints on an explicit Nebius domain allowlist (`api.tokenfactory.nebius.com`, `api.studio.nebius.ai`, `api.studio.nebius.com`).
 - **Input Sanitization:** All route bodies and query parameters are validated with Zod schemas and strict property/period allowlists.
 - **Zero Copyrighted Media in Repository:** Reference books used during domain research are strictly excluded from the repository (`.gitignore` blocks `*.pdf`, `*.epub`, and `public/assets/aistudio/*.pdf`).
+
+
+## 6. Prototype limitations and causal interpretation
+
+The seeded historical initiative figures are observed before/after ledger comparisons against a defined baseline. They are not randomized or controlled causal estimates, and should be described as observed variance rather than savings proven to have been caused by the recommendation. Governance decisions and audit entries are held in memory in this prototype and reset when the server process restarts; they are not durable append-only in-memory records. Role-switch headers are demonstration controls, not identity authentication. Use synthetic data only until durable storage and verified identity are implemented.
