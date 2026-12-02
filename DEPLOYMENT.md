@@ -68,7 +68,7 @@ See `.env.example` for template definitions (no real keys committed).
 - [x] `GET /api/command-center` returns deterministic KPIs (`Occ 80.72%`, `GOPPAR €82.78 / -6.75% MoM`, `5` active opportunities).
 - [x] `POST /api/investigations/run` executes live against **Nebius Token Factory (`Qwen/Qwen3-30B-A3B-Instruct-2507`)**, returns typed executive synthesis + 8 agent traces + ledger/RAG citations.
 - [x] `POST /api/opportunities/OPP-BER-001/decision` records GM approval and appends to append-only in-memory audit log (resets on server restart) (`OPPORTUNITY_APPROVED`).
-- [x] `POST /api/opportunities/OPP-BER-001/record-outcome` records verified post-close impact (`POST_PERIOD_CLOSE_RECORDED`).
+- [x] `POST /api/opportunities/OPP-BER-001/record-outcome` records observed post-close baseline variance (`POST_PERIOD_CLOSE_RECORDED`).
 - [x] `Property Viewer` RBAC enforces `200` on `PROP-BER`, `403` on `PROP-MUC`, and `403` on approval mutations; mismatched `x-trm-tenant` returns `403`.
 - [x] `GET /api/evaluations` passes `23/23 (100%)`.
 - [x] `POST /api/benchmarks/model-advantage/run` completes live 4-arm, 8-metric benchmark (`BENCH-RUN-500528`).
