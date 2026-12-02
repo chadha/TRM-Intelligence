@@ -33,24 +33,24 @@
 - **Point to the ranked list (`5 active opportunities`, `€167.4k/mo` total recovery potential):**
   - Top action: **`OPP-BER-001`** — *Deactivate Unapproved OTA Commission Boosters & Re-Fence Direct Corporate Rates* (`€56,304/mo` / `€563k annualized`, Priority `95`, High Confidence `89%`).
 - **Action:** Click **Approve** on `OPP-BER-001` (enter short GM note → confirm). Point to the live **Governance Audit Log** updating immediately with `OPPORTUNITY_APPROVED: OPP-BER-001`.
-- **Point to Verified Realized Impact (`MEASURED`):**
-  - Show **`OPP-MUC-001`** (Munich Q3 cohort): Forecast `€34,500` → **Verified Realized `€34,614.43`** (`+0.33%` variance over 3 closed months, backed by `GL-MUC-2026-08..10-ROOMS`).
+- **Point to Observed Post-Implementation Baseline Comparison (`MEASURED`):**
+  - Show **`OPP-MUC-001`** (Munich Q3 cohort): Forecast `€34,500` → **Observed post-implementation amount `€34,614.43`** (`+0.33%` variance over 3 closed months, backed by `GL-MUC-2026-08..10-ROOMS`).
 - **Spoken narration:**  
-  *"TRM Intelligence never executes autonomously. The GM explicitly approves the action, it writes to an immutable audit log, and after month-end close we measure real ledger profit against forecast."*
+  *"TRM Intelligence never executes autonomously. The GM explicitly approves the action, the decision is recorded in the append-only audit log, and after month-end close we compare observed ledger results with the forecast. This before/after comparison is not by itself proof of causation."*
 
 ### 1:00 – 1:18 · Proof of Model Advantage (Evaluation Center)
 - **Action:** Click **Evaluation Center**.
 - **Point to two panels:**
   1. **Deterministic Financial Eval Suite:** `23/23 PASS (100%)` verifying USALI math, anomaly recall, and governance rules.
   2. **Reproducible Model Advantage Benchmark (Nebius Token Factory):** Show the live 4-arm comparison:
-     - **`Qwen/Qwen3-30B-A3B-Instruct-2507`** on Nebius: **100% root-cause accuracy**, **100% evidence coverage**, **100% Zod schema validity**, **0% failure rate**, at **$0.000539 per investigation**—beating `openai/gpt-oss-120b` on root-cause accuracy (60%) at **2.55x lower cost**, and **6.73x cheaper** than `gemini-4-hydrogen` ($0.003625) without cloud quota failures.
+     - **`Qwen/Qwen3-30B-A3B-Instruct-2507`** on Nebius: **100% root-cause accuracy**, **100% evidence coverage**, **100% Zod schema validity**, **0% failure rate**, at **$0.000539 per investigation**—beating `openai/gpt-oss-120b` on root-cause accuracy (60%) at **2.55x lower cost**, and lower observed cost than the one completed `gemini-4-hydrogen` call ($0.003625); the Gemini arm completed only one of five cases, so we do not claim a robust quality comparison.
 
 ### 1:18 – 1:30 · Responsible Enterprise Controls (Property RBAC)
 - **Action:** Use the top-right **Role Switcher** → switch from `General Manager` to **`Property Viewer (Hotel Berlin Mitte)`**.
 - **Point to what changes immediately:**
   - Group rollup and other properties (`Munich`, `Zurich`, `Vienna`, `Amsterdam`) disappear; server enforces HTTP `403` on cross-property queries and locks all approval buttons.
 - **Closing line:**  
-  *"Full property-level isolation, human approval, auditable financial math, and open-weight reasoning at half a tenth of a cent per investigation. That is TRM Intelligence."*
+  *"Prototype property-level authorization, human approval, auditable financial math, and open-weight reasoning at approximately 0.054 US cents per benchmarked investigation. That is TRM Intelligence."*
 
 ---
 
