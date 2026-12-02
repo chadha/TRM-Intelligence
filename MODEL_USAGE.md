@@ -64,7 +64,7 @@ Every model response passes through `InvestigationSynthesisSchema` (Zod) in `src
 - **Execution Cascade:**
   1. **Tier 1 (Primary):** Nebius Token Factory (`Qwen/Qwen3-30B-A3B-Instruct-2507`) — live open-weight reasoning.
   2. **Tier 2 (Secondary Cloud Fallback):** Gemini (`gemini-4-hydrogen`) — only if Tier 1 fails or is unconfigured.
-  3. **Tier 3 (Guaranteed Zero-Downtime Floor):** Deterministic USALI Synthesizer (`deterministic-usali-engine-v1`) — 1.6 ms latency, `$0.00` cost, 100% schema valid.
+  3. **Tier 3 (Guaranteed Deterministic Floor):** Deterministic USALI Synthesizer (`deterministic-usali-engine-v1`) — 1.6 ms latency, `$0.00` cost, 100% schema valid.
 
 ---
 
