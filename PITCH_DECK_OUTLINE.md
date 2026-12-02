@@ -1,7 +1,7 @@
 # TRM Intelligence — 5-Minute Executive Pitch Deck Outline
 
 **Target Length:** 5 minutes total, including the 90-second live demo. The timings below add up to exactly 5:00.  
-**Core Narrative Arc:** Lead with the hotel General Manager's profitability blind spot, prove business value and market potential, show verified model advantage on Nebius Token Factory, and close with enterprise readiness.
+**Core Narrative Arc:** Lead with the hotel General Manager's profitability blind spot, prove business value and market potential, show measured model advantage on Nebius Token Factory, and close with enterprise readiness.
 
 ---
 
@@ -9,7 +9,7 @@
 - **Headline:** **TRM Intelligence** — Turn Fragmented Hotel Data into Profitable Executive Decisions
 - **Subhead:** Total Revenue Management & Profit Intelligence for Multi-Property Hotel Groups
 - **Visual:** Clean screenshot of Executive Command Center showing the exact paradox: `Occupancy +6.21 pts` | `Total Revenue +10.63%` | `GOPPAR -6.75%`.
-- **Takeaway:** Revenue up + profit down is hospitality's costliest blind spot. We diagnose why, rank recovery actions, and verify realized profit in seconds.
+- **Takeaway:** Revenue up + profit down is hospitality's costliest blind spot. We diagnose why, rank recovery actions, and compare observed outcomes with forecasts.
 
 ---
 
@@ -41,7 +41,7 @@
 
 ### Slide 5 · Measured Model Advantage on Nebius Token Factory (40s) — *Criteria: Measurable Model Advantage (20%)*
 - **Reproducible 4-Arm, 8-Metric Ground-Truth Benchmark (`BENCH-RUN-500528`, Seed `20261001`):**
-  - **`Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius Primary):** **100%** Root-Cause Accuracy | **100%** Financial Explanation | **100%** Evidence Coverage | **100%** Opportunity Precision | **89.33%** Recall | **100%** Schema Validity | **0%** Failure Rate | **$0.000539 / investigation**.
+  - **`Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius Primary):** **100%** root-cause accuracy (5/5 seeded scenarios only) | **100%** Financial Explanation | **100%** Evidence Coverage | **100%** Opportunity Precision | **89.33%** Recall | **100%** Schema Validity | **0%** Failure Rate | **$0.000539 / investigation**.
   - **vs. `openai/gpt-oss-120b` (Nebius Open Baseline):** `Qwen3-30B-A3B` beats the 120B model on root-cause accuracy (**100% vs. 60%**) at **2.55x lower cost** (`$0.000539` vs. `$0.001375`).
   - **vs. `gemini-4-hydrogen` (Closed Cloud Baseline):** lower observed cost than the single completed Gemini call (`$0.000539` vs. `$0.003625`); Gemini completed only 1/5 cases, with four service/quota failures, so this is not a robust model-quality comparison.
 - **Honest Trade-Offs Highlighted:** Slightly higher latency (`14.4s` vs. `12.1s` for `gpt-oss-120b`) and narrower opportunity recall (`89.33%` vs. `100%` because `Qwen3-30B-A3B` focuses on top-priority fixes).
@@ -52,7 +52,7 @@
 - Execute the live path from [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md):
   1. Show the Occupancy ↑ / GOPPAR ↓ paradox on Command Center.
   2. Run the live Nebius investigation on *"Why did our profitability decline despite increasing occupancy?"*
-  3. Approve `OPP-BER-001` in Opportunity Center + show `OPP-MUC-001` verified post-close impact + live audit log.
+  3. Approve `OPP-BER-001` in Opportunity Center + show `OPP-MUC-001` observed post-close baseline comparison + live audit log.
   4. Switch role to `Property Viewer` to demonstrate instant property-level isolation.
 
 ---
