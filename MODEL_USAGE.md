@@ -14,7 +14,7 @@ TRM Intelligence enforces a **Zero-LLM-Arithmetic** rule:
 
 ## 2. Open-Weight Models via Nebius Token Factory (Primary Runtime)
 
-All live AI investigations in TRM Intelligence route server-side to **Nebius Token Factory** (`https://api.tokenfactory.nebius.com/v1/chat/completions`) using OpenAI-compatible JSON-object completions and server-side authentication (`process.env.NEBIUS_API_KEY`).
+All live AI investigations attempt server-side inference through **Nebius Token Factory first** (`https://api.tokenfactory.nebius.com/v1/chat/completions`) using OpenAI-compatible JSON-object completions and server-side authentication (`process.env.NEBIUS_API_KEY`).
 
 ### A. Primary Production Open Model
 - **Model ID:** `Qwen/Qwen3-30B-A3B-Instruct-2507`
@@ -33,6 +33,8 @@ All live AI investigations in TRM Intelligence route server-side to **Nebius Tok
   - **Open-weight sovereignty & auditability:** Multi-property hotel groups handling sensitive P&L and payroll data benefit from open-weight models deployable on European cloud infrastructure (Nebius) without closed-model lock-in.
 
 ### B. Secondary Open Model Baseline (Benchmark Arm Only)
+
+The recorded benchmark run `BENCH-RUN-500528` used `openai/gpt-oss-120b` as its secondary Nebius arm. Keep `NEBIUS_BASELINE_MODEL` explicitly set to that model when reproducing this exact comparison; the application can resolve a different available model if the configured ID is unavailable, so always record the resolved model ID with each benchmark run.
 - **Model ID:** `openai/gpt-oss-120b`
 - **Provider:** Nebius Token Factory Serverless (`api.tokenfactory.nebius.com`)
 - **Published Pricing Reference:** `$0.15 / 1M input tokens`, `$0.60 / 1M output tokens`
