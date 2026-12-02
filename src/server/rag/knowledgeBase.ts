@@ -108,6 +108,50 @@ export const KNOWLEDGE_DOCUMENTS: KnowledgeDocument[] = [
     content:
       'Implemented September 1, 2026 at Hotel Zurich Lakeview. Re-engineered top 14 breakfast and main dining dishes and enforced daily waste tracking. F&B COGS declined from 26.8% to 24.4% across Sep–Oct 2026, validating supplier-index pass-through assumptions.',
   },
+  {
+    docId: 'KB-TRM-001',
+    category: 'POLICY',
+    title: 'TRM 8R Principle, 3C Price Corridor & Price Elasticity Framework',
+    department: 'ALL',
+    effectiveDate: '2026-01-01',
+    factType: 'POLICY_RULE',
+    sourceRef: 'Marc Helmold, Total Revenue Management (Ch. 1 Abb. 1.1; Ch. 2.3 Abb. 2.3; Ch. 2.5 Abb. 2.5)',
+    content:
+      'Total Revenue Management aligns the 8R Principle (right product/service, time, channels, quantity, quality, people, price, and tools) across all hotel revenue streams. Pricing operates within Kenichi Ohmae’s 3C corridor: Costs form the profit floor ("Keine Gewinne unter diesem Preis"), Competition provides the market reference, and Customer perceived value forms the demand ceiling ("Keine Nachfrage über diesem Preis"). Price Elasticity E = (% Volume Change) / (% Price Change) reaches maximum revenue at |E| = 1 and governs downside stress testing.',
+  },
+  {
+    docId: 'KB-TRM-002',
+    category: 'KPI_DEFINITION',
+    title: 'Müller 4 Crisis Phases & Profitability Crisis Early Intervention',
+    department: 'ALL',
+    effectiveDate: '2026-01-01',
+    factType: 'FORMULA_STANDARD',
+    sourceRef: 'Marc Helmold, Total Revenue Management (Ch. 10.1 Abb. 10.1; Ch. 10.3 Abb. 10.3–10.5)',
+    content:
+      'Under Müller’s 4 Crisis Phases, hotels deteriorate sequentially from Strategic Crisis (Phase 1) into Profitability Crisis / Rentabilitätskrise (Phase 2), Liquidity Crisis (Phase 3), and Insolvency (Phase 4). Rising occupancy and revenue paired with falling GOPPAR signals an active Phase 2 Profitability Crisis requiring immediate controllable cost and channel intervention while keeping P&L (GuV), Balance Sheet (Bilanz), and Cash Flow (Kapitalflussrechnung) strictly separated.',
+  },
+  {
+    docId: 'KB-TRM-003',
+    category: 'POLICY',
+    title: 'Controllable Value Drivers, Waste (Muda) Elimination & Bundling Leader/Filler/No-Killer Rule',
+    department: 'ALL',
+    effectiveDate: '2026-01-01',
+    factType: 'POLICY_RULE',
+    sourceRef: 'Marc Helmold, Total Revenue Management (Ch. 4.14 Abb. 4.9–4.11; Ch. 5.1.10 Abb. 5.4; Ch. 6.2–6.3)',
+    content:
+      'Executive recommendations must pass Helmold’s 3-step Value Driver test (Value Driver Map, Sensitivity Test, Controllability Test) and target obvious waste (Muda) such as excess kitchen spoilage, agency overtime, and unaligned utilities. When replacing destructive price discounts with direct packages, apply the Bundling Rule: pair a high-value Leader with a medium-value Filler to capture consumer surplus (Konsumentenrente) and strictly exclude Killers.',
+  },
+  {
+    docId: 'KB-TRM-004',
+    category: 'POLICY',
+    title: 'Control Audits (CARS 1/2/3-Month Follow-Up) & Full Revenue Management (FRM)',
+    department: 'ALL',
+    effectiveDate: '2026-01-01',
+    factType: 'POLICY_RULE',
+    sourceRef: 'Marc Helmold, Total Revenue Management (Ch. 7.2.4 Abb. 7.1; Ch. 16.1–16.3 Tab. 16.1)',
+    content:
+      'Control Audits verify implemented Corrective Action Requests (CARS) at 1, 2, and 3 months after go-live so realized ledger results are audited against forecast rather than assumed. Under Full Revenue Management (FRM) and Cluster Revenue Management, revenue leaders operate as Profit Generators supported by explainable decision tools where human executives retain final approval authority to prevent algorithm over-reliance (Ch. 1.3).',
+  },
 ];
 
 export function retrieveKnowledge(
