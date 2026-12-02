@@ -60,7 +60,7 @@
 ### Slide 7 · Responsible Enterprise Design (20s) — *Criteria: Responsible Design (5%)*
 - **Human-in-the-Loop:** Decision-support only—zero autonomous rate or staffing edits.
 - **Data Isolation:** Verified server-enforced property RBAC (`Property Viewer` gets `200` on `PROP-BER`, `403` on `PROP-MUC` and all mutations) and multi-tenant header enforcement (`403` on mismatched tenant).
-- **Transparency:** Explicit synthetic dataset disclosure (`seed=20261001`), immutable audit logs, and forecast-vs-realized impact separation.
+- **Transparency:** Explicit synthetic dataset disclosure (`seed=20261001`), append-only in-memory audit logs held for the running prototype process, and forecast-vs-realized impact separation.
 
 ---
 
