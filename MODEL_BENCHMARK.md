@@ -14,7 +14,9 @@ This document reports the **actual, live-measured results** of TRM Intelligence'
 - **Strict Validation:** Every response is parsed and validated against `InvestigationSynthesisSchema` (Zod). Any HTTP error, timeout, malformed JSON, or schema violation counts as a failure (`failureRatePct`).
 - **Cost Calculation:** Computed strictly from **actual returned `prompt_tokens` and `completion_tokens`** multiplied by published per-1M-token serverless rates.
 
-### Five Ground-Truth Scenarios (`BENCH-01` to `BENCH-05`)
+### Five Synthetic Ground-Truth Scenarios (`BENCH-01` to `BENCH-05`)
+
+This is a small, deterministic prototype benchmark. Results describe performance on these five seeded scenarios only and must not be generalized as expected accuracy on unseen hotels or live customer data.
 
 | Case ID | Scope | Executive Question | Expected Primary Property | Expected Opportunities |
 |---|---|---|---|---|
@@ -43,13 +45,13 @@ This document reports the **actual, live-measured results** of TRM Intelligence'
 |---|---|---|---|---|
 | **Provider / Mode** | `NEBIUS_TOKEN_FACTORY` | `NEBIUS_TOKEN_FACTORY` | `GEMINI_BASELINE` | `DETERMINISTIC_FALLBACK` |
 | **Execution Status** | `COMPLETED` (5/5) | `COMPLETED` (5/5) | `PARTIAL_ERROR` (1/5)* | `COMPLETED` (5/5) |
-| **Root-Cause Accuracy** | **100%** | 60% | 20%* (100% on 1/1 ok) | 100% |
+| **Root-Cause Accuracy** | **100%** | 60% | 1/1 completed: 100%* | 100% |
 | **Financial Explanation Correctness** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
 | **Evidence Coverage** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
 | **Opportunity Precision** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
 | **Opportunity Recall** | **89.33%** | **100%** | 20%* (100% on 1/1 ok) | 100% |
 | **Structured Output Validity** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
-| **Avg Latency** | 14,382 ms | **12,127 ms** | 3,799 ms† (9,592 ms on ok) | 1.6 ms |
+| **Avg Latency** | 14,382 ms | **12,127 ms** | 9,592 ms on the one completed call† | 1.6 ms |
 | **p95 Latency** | 15,670 ms | **15,445 ms** | 9,592 ms | 2 ms |
 | **Avg Cost / Investigation** | **$0.000539** | $0.001375 | $0.003625‡ | $0.000000 |
 | **Failure Rate** | **0%** | **0%** | **80%** (4/5 failed)* | **0%** |
@@ -96,7 +98,7 @@ This document reports the **actual, live-measured results** of TRM Intelligence'
 
 1. **Superior Root-Cause Reliability Over Larger Open Baseline:** On identical Nebius Token Factory infrastructure, `Qwen/Qwen3-30B-A3B-Instruct-2507` achieved **100% root-cause accuracy (5/5)** vs. **60% (3/5)** for `openai/gpt-oss-120b` (which missed required causal clusters on `BENCH-02` and `BENCH-04`), while generating ~50% fewer verbose output tokens (~767 vs. ~1,583 avg output tokens).
 2. **Compelling Enterprise Unit Economics:** `Qwen/Qwen3-30B-A3B-Instruct-2507` costs **$0.000539 per full executive investigation**—**2.55x cheaper** than `openai/gpt-oss-120b` ($0.001375) and **6.73x cheaper** than `gemini-4-hydrogen` on its completed call ($0.003625). For a 50-hotel group running 10,000 investigations/month, inference costs ~$5.39/month vs. ~$36.25/month on the closed API.
-3. **Production Availability & Quota Independence:** Both Nebius Token Factory arms achieved **0% failure rate (10/10 combined)**, whereas the closed cloud free-tier baseline suffered **80% failure (503 high demand + 429 daily quota)**.
+3. **Production Availability & Quota Independence:** Both Nebius Token Factory arms achieved **0% failure rate (10/10 combined)** in this five-case run. The closed Gemini arm had **80% call failures** in this run, caused by one upstream 503 and three free-tier 429 quota responses; this is an observed service/quota result, not evidence that the underlying model is intrinsically unreliable.
 4. **Honest Trade-Offs Observed:**
    - `Qwen/Qwen3-30B-A3B-Instruct-2507` had slightly higher avg latency (`14.38 s`) than `openai/gpt-oss-120b` (`12.13 s`) and `gemini-4-hydrogen` (`9.59 s` on `BENCH-05`).
    - On multi-property / multi-department questions (`BENCH-01` & `BENCH-02`), `Qwen3-30B-A3B` prioritized the highest-impact opportunities (100% precision, 89.33% recall) rather than enumerating secondary lower-impact opportunities (whereas `gpt-oss-120b` hit 100% recall).
@@ -117,3 +119,12 @@ This document reports the **actual, live-measured results** of TRM Intelligence'
   ```bash
   npm run benchmark
   ```
+
+
+## Interpretation limits
+
+- The benchmark uses five seeded synthetic cases and is intended as a reproducible prototype comparison, not a statistically powered evaluation or a guarantee of production performance.
+- Qwen's 100% root-cause result is 5/5 on this specific test set.
+- Gemini completed only one case. Its 100% result applies to that one completed case; the four failed requests are availability/quota failures and should not be scored as model reasoning failures.
+- The deterministic arm is a fallback/safety floor, not a like-for-like LLM competitor.
+- Costs are based on the captured token usage and the pricing assumptions recorded for this run. Recheck current Token Factory prices before external commercial claims.
