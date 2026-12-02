@@ -1,11 +1,11 @@
 # TRM Intelligence — 5-Minute Executive Pitch Deck Outline
 
-**Target Length:** 5 minutes (8 crisp slides, ~35–40 seconds per slide) + 90-second live demo embedded or immediately following.  
+**Target Length:** 5 minutes total, including the 90-second live demo. The timings below add up to exactly 5:00.  
 **Core Narrative Arc:** Lead with the hotel General Manager's profitability blind spot, prove business value and market potential, show verified model advantage on Nebius Token Factory, and close with enterprise readiness.
 
 ---
 
-### Slide 1 · Title & Value Proposition (20s)
+### Slide 1 · Title & Value Proposition (15s)
 - **Headline:** **TRM Intelligence** — Turn Fragmented Hotel Data into Profitable Executive Decisions
 - **Subhead:** Total Revenue Management & Profit Intelligence for Multi-Property Hotel Groups
 - **Visual:** Clean screenshot of Executive Command Center showing the exact paradox: `Occupancy +6.21 pts` | `Total Revenue +10.63%` | `GOPPAR -6.75%`.
@@ -13,24 +13,24 @@
 
 ---
 
-### Slide 2 · The Business Problem (40s) — *Criteria: Problem & Company Potential (20%)*
+### Slide 2 · The Business Problem (30s) — *Criteria: Problem & Company Potential (20%)*
 - **The Pain:** A typical 5-to-50 property hotel group runs Rooms (PMS), Restaurants & Bars (POS), OTAs (Channel Manager), Events (MICE), Spa, and Payroll in separate silos.
 - **The Consequence:** General Managers optimize occupancy and RevPAR—while OTA commission accelerators, F&B kitchen waste, agency overtime, and unpriced MICE utilities silently erode **GOPPAR** (Gross Operating Profit per Available Room).
 - **Status Quo Failure:** Month-end variance reviews take 5–10 days of manual Excel consolidation, arrive too late to fix mid-quarter margin leaks, and rarely verify whether past fixes actually paid off.
 
 ---
 
-### Slide 3 · Product Solution & End-to-End GM Workflow (45s) — *Criteria: Product Value (25%)*
+### Slide 3 · Product Solution & End-to-End GM Workflow (40s) — *Criteria: Product Value (25%)*
 - **Not a Chatbot—A Closed-Loop Decision System:**
   1. **Detect:** Deterministic USALI engine flags profit anomalies across all 6 hospitality revenue streams.
   2. **Investigate:** GM asks *"Why did profitability decline despite rising occupancy?"* → 8-stage investigation pinpoints `Hotel Berlin Mitte` with ledger & TRM policy citations.
   3. **Challenge:** Built-in adversarial review highlights execution risks before money or rates change.
   4. **Approve:** Ranked recovery plan (**€167,409/month** across 5 actions, led by `OPP-BER-001` at `€56,304/mo`) requires explicit GM sign-off.
-  5. **Verify:** Post-period-close ledger tracking proves real financial impact (e.g., `OPP-MUC-001`: €34,614 realized vs. €34,500 forecast, `+0.33%`).
+  5. **Verify:** Post-period-close ledger tracking shows observed post-implementation financial variance (e.g., `OPP-MUC-001`: €34,614 observed vs. €34,500 forecast, `+0.33%` (before/after comparison, not causal attribution)).
 
 ---
 
-### Slide 4 · Architecture: Deterministic Finance + Open-Weight Reasoning (40s) — *Criteria: Technical Execution & Token Factory (20%)*
+### Slide 4 · Architecture: Deterministic Finance + Open-Weight Reasoning (30s) — *Criteria: Technical Execution & Token Factory (20%)*
 - **Design Principle:** *Never ask an LLM to do USALI accounting math.*
 - **Two-Layer Stack:**
   - **Layer 1 (Deterministic Financial Core):** Pure TypeScript USALI engine (`23/23` deterministic evals passing = `100%`), RAG policy store (Total Revenue Management principles + historical cases), and anomaly detector.
@@ -39,7 +39,7 @@
 
 ---
 
-### Slide 5 · Proven Model Advantage on Nebius Token Factory (50s) — *Criteria: Measurable Model Advantage (20%)*
+### Slide 5 · Measured Model Advantage on Nebius Token Factory (40s) — *Criteria: Measurable Model Advantage (20%)*
 - **Reproducible 4-Arm, 8-Metric Ground-Truth Benchmark (`BENCH-RUN-500528`, Seed `20261001`):**
   - **`Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius Primary):** **100%** Root-Cause Accuracy | **100%** Financial Explanation | **100%** Evidence Coverage | **100%** Opportunity Precision | **89.33%** Recall | **100%** Schema Validity | **0%** Failure Rate | **$0.000539 / investigation**.
   - **vs. `openai/gpt-oss-120b` (Nebius Open Baseline):** `Qwen3-30B-A3B` beats the 120B model on root-cause accuracy (**100% vs. 60%**) at **2.55x lower cost** (`$0.000539` vs. `$0.001375`).
@@ -57,14 +57,14 @@
 
 ---
 
-### Slide 7 · Responsible Enterprise Design (25s) — *Criteria: Responsible Design (5%)*
+### Slide 7 · Responsible Enterprise Design (20s) — *Criteria: Responsible Design (5%)*
 - **Human-in-the-Loop:** Decision-support only—zero autonomous rate or staffing edits.
 - **Data Isolation:** Verified server-enforced property RBAC (`Property Viewer` gets `200` on `PROP-BER`, `403` on `PROP-MUC` and all mutations) and multi-tenant header enforcement (`403` on mismatched tenant).
 - **Transparency:** Explicit synthetic dataset disclosure (`seed=20261001`), immutable audit logs, and forecast-vs-realized impact separation.
 
 ---
 
-### Slide 8 · Market Potential & Go-To-Market (30s) — *Criteria: Problem & Company Potential (20%)*
+### Slide 8 · Market Potential & Go-To-Market (35s) — *Criteria: Problem & Company Potential (20%)*
 - **ICP:** Mid-market & enterprise multi-property hotel groups (5–100 properties, €50M–€1B+ group revenue) using Opera/Mews PMS, Micros POS, and USALI accounting.
 - **Why Open-Weight on Nebius Wins Enterprise Deals:** European hotel chains demand strict P&L/payroll data residency, predictable sub-cent inference economics (~$5.39 per 10,000 investigations), and zero closed-model vendor lock-in.
 - **Expansion Path:** Read-only USALI & PMS/POS connectors → daily GOPPAR variance monitoring → group-wide CFO & GM profit governance platform.
