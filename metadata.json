@@ -1,0 +1,6 @@
+{
+  "name": "TRM Intelligence",
+  "description": "AI-powered Total Revenue Management and Profit Intelligence platform for multi-property hotel groups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
