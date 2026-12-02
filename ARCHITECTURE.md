@@ -41,7 +41,7 @@ Executive Prompt (Browser)
   -> 6. Risk & Challenge Analyst (Adversarial Downside Elasticity Stress Test)
   -> 7. Decision Analyst (Qwen structured synthesis on Nebius Token Factory; Gemini secondary fallback)
   -> 8. Impact Evaluator (Audit Observed Q3 Closes vs Pending €0 Proposals)
-  -> Immutable Audit Entry + JSON Response -> AI Investigation Center UI
+  -> Append-Only In-Memory Audit Entry + JSON Response -> AI Investigation Center UI
 ```
 
 ---
