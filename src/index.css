@@ -9,95 +9,102 @@
 }
 
 /* ==========================================================================
-   Grand Hotel Ledger (Light — Default)
-   Alabaster · Limestone · Espresso Ink · Brushed Brass · Heritage Sage · Bordeaux
+   Heritage Ivory (Light — Default)
+   Ivory · Warm Parchment · Royal Navy Ink · Antique Gold · Forest Green · Crimson
    ========================================================================== */
 :root {
-  --bg-canvas: #FAF9F6;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F2EFE9;
-  --bg-hover: #F7F4EE;
-  --bg-elevated: #FFFDF9;
+  --bg-canvas: #F7F2EA;
+  --bg-surface: #FFFDF8;
+  --bg-subtle: #EFE8DC;
+  --bg-hover: #F3ECE0;
+  --bg-elevated: #FFFDF8;
 
-  --border-subtle: #E6E0D5;
-  --border-strong: #D2C9BA;
+  --border-subtle: #E3D8C6;
+  --border-strong: #CFC2AC;
 
-  --text-primary: #191714;
-  --text-secondary: #565047;
-  --text-muted: #847C70;
+  --text-primary: #14213D;
+  --text-secondary: #5B6478;
+  --text-muted: #5B6478;
 
-  --accent-brass: #9C722E;
-  --accent-brass-hover: #835D22;
-  --accent-brass-ink: #FFFDF9;
-  --accent-soft: rgba(156, 114, 46, 0.10);
-  --accent-ring: rgba(156, 114, 46, 0.25);
+  /* Separate tokens for gold fills vs WCAG AA gold text */
+  --accent-gold: #B08A45;
+  --accent-gold-hover: #9F7A38;
+  --accent-gold-ink: #14213D;
+  --accent-text: #7A5718;
+  --accent-soft: rgba(176, 138, 69, 0.12);
+  --accent-ring: rgba(176, 138, 69, 0.30);
 
-  --signal-gain: #246148;
-  --signal-gain-soft: rgba(36, 97, 72, 0.09);
-  --signal-gain-border: rgba(36, 97, 72, 0.24);
+  --signal-gain: #2E6B52;
+  --signal-gain-soft: rgba(46, 107, 82, 0.09);
+  --signal-gain-border: rgba(46, 107, 82, 0.28);
 
   --signal-loss: #9E2A3B;
-  --signal-loss-soft: rgba(158, 42, 59, 0.07);
-  --signal-loss-border: rgba(158, 42, 59, 0.24);
+  --signal-loss-soft: rgba(158, 42, 59, 0.08);
+  --signal-loss-border: rgba(158, 42, 59, 0.28);
 
-  --signal-warn: #A36119;
-  --signal-warn-soft: rgba(163, 97, 25, 0.08);
-  --signal-warn-border: rgba(163, 97, 25, 0.26);
+  /* Warning uses burnt orange — clearly distinct from gold, red, and green */
+  --signal-warn: #B54708;
+  --signal-warn-soft: rgba(181, 71, 8, 0.08);
+  --signal-warn-border: rgba(181, 71, 8, 0.28);
 
-  --chart-grid: #EAE4D9;
-  --chart-axis: #7A7266;
-  --chart-bar-primary: #9C722E;
-  --chart-bar-secondary: #DCD5C7;
-  --chart-line-ink: #191714;
+  /* Chart tokens */
+  --chart-grid: #E3D8C6;
+  --chart-axis: #5B6478;
+  --chart-bar-primary: #B08A45;
+  --chart-bar-secondary: #D9CEBC;
+  --chart-line-ink: #14213D;
   --chart-line-alert: #9E2A3B;
-  --chart-tooltip-bg: #FFFFFF;
-  --chart-tooltip-border: #D2C9BA;
+  --chart-tooltip-bg: #FFFDF8;
+  --chart-tooltip-border: #E3D8C6;
 }
 
 /* ==========================================================================
-   Midnight Concierge (Dark)
-   Obsidian Marble · Smoked Charcoal · Soft Ivory · Champagne Gold · Emerald · Crimson
+   Midnight Navy (Dark)
+   Deep Royal Navy · Slate Navy · Soft Ivory · Warm Gold · Sage Emerald · Rose Red
    ========================================================================== */
 .dark {
-  --bg-canvas: #0D0F12;
-  --bg-surface: #14171D;
-  --bg-subtle: #1B1F27;
-  --bg-hover: #212630;
-  --bg-elevated: #1A1E26;
+  --bg-canvas: #0E1729;
+  --bg-surface: #15223A;
+  --bg-subtle: #1B2B47;
+  --bg-hover: #1E304F;
+  --bg-elevated: #182742;
 
-  --border-subtle: #252A34;
-  --border-strong: #373E4C;
+  --border-subtle: #24334F;
+  --border-strong: #35496D;
 
-  --text-primary: #F3EFE6;
-  --text-secondary: #B5AFA4;
-  --text-muted: #7F796F;
+  --text-primary: #EFE6D6;
+  --text-secondary: #A3ABBD;
+  --text-muted: #A3ABBD;
 
-  --accent-brass: #D4AF6A;
-  --accent-brass-hover: #E0BF80;
-  --accent-brass-ink: #12100C;
-  --accent-soft: rgba(212, 175, 106, 0.13);
-  --accent-ring: rgba(212, 175, 106, 0.28);
+  --accent-gold: #C9A35A;
+  --accent-gold-hover: #D6B26C;
+  --accent-gold-ink: #14213D;
+  --accent-text: #C9A35A;
+  --accent-soft: rgba(201, 163, 90, 0.14);
+  --accent-ring: rgba(201, 163, 90, 0.32);
 
-  --signal-gain: #42B883;
-  --signal-gain-soft: rgba(66, 184, 131, 0.11);
-  --signal-gain-border: rgba(66, 184, 131, 0.28);
+  --signal-gain: #4FB08A;
+  --signal-gain-soft: rgba(79, 176, 138, 0.12);
+  --signal-gain-border: rgba(79, 176, 138, 0.30);
 
-  --signal-loss: #E36474;
-  --signal-loss-soft: rgba(227, 100, 116, 0.11);
-  --signal-loss-border: rgba(227, 100, 116, 0.28);
+  --signal-loss: #E0707A;
+  --signal-loss-soft: rgba(224, 112, 122, 0.12);
+  --signal-loss-border: rgba(224, 112, 122, 0.30);
 
-  --signal-warn: #E2A34B;
-  --signal-warn-soft: rgba(226, 163, 75, 0.11);
-  --signal-warn-border: rgba(226, 163, 75, 0.28);
+  /* Warning uses coral-orange — clearly distinct from gold #C9A35A */
+  --signal-warn: #F09250;
+  --signal-warn-soft: rgba(240, 146, 80, 0.12);
+  --signal-warn-border: rgba(240, 146, 80, 0.30);
 
-  --chart-grid: #242933;
-  --chart-axis: #999389;
-  --chart-bar-primary: #D4AF6A;
-  --chart-bar-secondary: #2C323E;
-  --chart-line-ink: #F3EFE6;
-  --chart-line-alert: #E36474;
-  --chart-tooltip-bg: #181C24;
-  --chart-tooltip-border: #373E4C;
+  /* Chart tokens */
+  --chart-grid: #24334F;
+  --chart-axis: #A3ABBD;
+  --chart-bar-primary: #C9A35A;
+  --chart-bar-secondary: #2B3D5E;
+  --chart-line-ink: #EFE6D6;
+  --chart-line-alert: #E0707A;
+  --chart-tooltip-bg: #15223A;
+  --chart-tooltip-border: #24334F;
 }
 
 @layer base {
@@ -123,7 +130,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle architectural card polish (single-elevation hairline + delicate brass sheen on hover) */
+/* Single-elevation surface with hairline border */
 .hotel-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -135,7 +142,7 @@
   border-color: var(--border-strong);
 }
 
-/* Editorial input & select treatment */
+/* Input & select controls with accessible focus ring */
 .hotel-control {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -144,21 +151,27 @@
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 200ms ease;
 }
 
-.hotel-control:focus {
+.hotel-control:focus,
+.hotel-control:focus-visible {
   outline: none;
-  border-color: var(--accent-brass);
+  border-color: var(--accent-gold);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
-/* Primary Brass CTA */
+/* Primary Gold CTA with Royal Navy #14213D ink (5.0:1 light, 7.6:1 dark) */
 .hotel-cta {
-  background-color: var(--accent-brass);
-  color: var(--accent-brass-ink);
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
   transition: background-color 160ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hotel-cta:hover:not(:disabled) {
-  background-color: var(--accent-brass-hover);
+  background-color: var(--accent-gold-hover);
+}
+
+.hotel-cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .hotel-cta:disabled {

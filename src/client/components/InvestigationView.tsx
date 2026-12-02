@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, CheckCircle2, AlertCircle, BookOpen, ShieldAlert, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  BookOpen,
+  ShieldAlert,
+  Search,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import type { InvestigationResult, ProfitOpportunity } from '../../shared/types.ts';
 import { formatEur, formatPeriodLabel } from '../api.ts';
 import { BrassHairline, SILK_EASE, TactileButton } from './MotionPrimitives.tsx';
@@ -25,6 +34,23 @@ const FLAGSHIP_PROMPTS = [
   'Which distribution channels are eroding Net RevPAR across the hotel group?',
 ];
 
+const POLICY_PLAIN_NAMES: Record<string, string> = {
+  'KB-POL-001': 'OTA commission cap policy',
+  'KB-POL-002': 'F&B COGS & waste policy',
+  'KB-POL-003': 'agency labour cap policy',
+  'KB-POL-004': 'MICE operations standard',
+  'KB-HIST-001': 'Munich Q2 OTA precedent',
+  'KB-DEC-001': 'Munich rate-fencing decision',
+  'KB-OUT-001': 'Zurich F&B verified outcome',
+  'KB-TRM-001': 'TRM 8R & 3C pricing policy',
+};
+
+function humanizePolicyProse(text: string): string {
+  return text
+    .replace(/\s*\(\s*KB-(?:POL|HIST|DEC|OUT|TRM)-\d{3}\s*\)/g, '')
+    .replace(/\bKB-(?:POL|HIST|DEC|OUT|TRM)-\d{3}\b/g, (code) => POLICY_PLAIN_NAMES[code] ?? code);
+}
+
 export const InvestigationView: React.FC<InvestigationViewProps> = ({
   activeInvestigation,
   history,
@@ -38,11 +64,13 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
   onReviewOpportunity,
 }) => {
   const [selectedStep, setSelectedStep] = useState<number>(1);
+  const [traceExpanded, setTraceExpanded] = useState<boolean>(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (questionInput.trim().length >= 5) {
       setSelectedStep(1);
+      setTraceExpanded(false);
       onRunInvestigation(questionInput.trim());
     }
   };
@@ -56,6 +84,34 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
     ? opportunities.filter((o) => activeInvestigation.recommendedOpportunityIds.includes(o.opportunityId))
     : [];
 
+  const totalActiveOppsCount = opportunities.filter((o) => o.status !== 'MEASURED' && o.status !== 'REJECTED').length;
+
+  const isStepLlm = (stepNumber: number, inv: InvestigationResult): boolean =>
+    stepNumber === 7 && inv.llmSynthesisMode !== 'DETERMINISTIC_FALLBACK';
+
+  const getStepBadge = (stepNumber: number, inv: InvestigationResult): { label: string; isLlm: boolean } => {
+    if (!isStepLlm(stepNumber, inv)) {
+      return { label: 'Deterministic tool', isLlm: false };
+    }
+    const modelId = inv.modelTelemetry?.modelId ?? 'Open Model';
+    const providerLabel =
+      inv.llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY' ? 'Nebius Token Factory' : 'Cloud Baseline';
+    return { label: `LLM · ${modelId} · ${providerLabel}`, isLlm: true };
+  };
+
+  const getTraceSummaryLine = (inv: InvestigationResult): string => {
+    const totalSteps = inv.agentTraces.length;
+    const llmSteps = inv.agentTraces.filter((t) => isStepLlm(t.stepNumber, inv)).length;
+    const detSteps = totalSteps - llmSteps;
+    const totalMs = inv.agentTraces.reduce((s, t) => s + t.durationMs, 0);
+    const secs = (totalMs / 1000).toFixed(1);
+    const cost =
+      inv.modelTelemetry?.estimatedCostUsd !== null && inv.modelTelemetry?.estimatedCostUsd !== undefined
+        ? `$${inv.modelTelemetry.estimatedCostUsd.toFixed(5)}`
+        : '$0.00000';
+    return `${totalSteps} steps · ${detSteps} deterministic · ${llmSteps} LLM · ${secs} s · ${cost}`;
+  };
+
   return (
     <div className="space-y-6">
       {/* Executive Question Input Panel */}
@@ -66,12 +122,12 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
               AI Investigation Center
             </h2>
             <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-              Ask an executive profitability question. Eight specialized agents execute deterministic ledger queries, RAG
-              policy checks, and adversarial risk review.
+              Ask an executive profitability question. Deterministic tools compute every figure; the open model writes
+              the executive brief under strict schema validation.
             </p>
           </div>
           <div className="text-xs text-[var(--text-muted)] font-mono shrink-0">
-            Authoritative Engine · Read-Only Agent Tools · Human Approval Gated
+            Deterministic Math · Read-Only Tools · Human Approval Gated
           </div>
         </div>
 
@@ -92,7 +148,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
             disabled={running || questionInput.trim().length < 5}
             className="px-5 py-2.5 text-sm"
           >
-            {running ? 'Running 8-Agent Workflow...' : 'Run Investigation'}
+            {running ? 'Running Investigation...' : 'Run Investigation'}
           </TactileButton>
         </form>
 
@@ -106,9 +162,10 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
               onClick={() => {
                 onChangeQuestion(prompt);
                 setSelectedStep(1);
+                setTraceExpanded(false);
                 onRunInvestigation(prompt);
               }}
-              className="text-[var(--accent-brass)] hover:underline text-left cursor-pointer"
+              className="text-[var(--accent-text)] hover:underline text-left cursor-pointer"
             >
               {prompt}
             </button>
@@ -130,7 +187,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
         )}
       </div>
 
-      {/* Loading State with Chic Brass Progress Shimmer */}
+      {/* Loading State with Brass Progress Shimmer */}
       {running && (
         <motion.div
           initial={{ opacity: 0, y: 6 }}
@@ -140,22 +197,21 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
         >
           <div className="mx-auto w-48 h-0.5 bg-[var(--border-subtle)] overflow-hidden rounded-full">
             <motion.div
-              className="h-full w-20 bg-[var(--accent-brass)]"
+              className="h-full w-20 bg-[var(--accent-gold)]"
               animate={{ x: [-80, 192] }}
               transition={{ repeat: Infinity, duration: 1.25, ease: 'easeInOut' }}
             />
           </div>
           <div className="font-display text-xl font-semibold text-[var(--text-primary)]">
-            Orchestrating 8-Agent Hospitality Financial Investigation
+            Running Hospitality Profitability Investigation
           </div>
           <div className="text-xs text-[var(--text-muted)]">
-            TRM Supervisor → Revenue Analyst → Profitability Analyst → Root Cause Investigator → Opportunity Analyst →
-            Risk &amp; Challenge → Decision Analyst → Impact Evaluator
+            7 deterministic ledger &amp; policy tools + 1 Nebius open-model synthesis step
           </div>
         </motion.div>
       )}
 
-      {/* Active Investigation Output */}
+      {/* Active Investigation Output (Ordered: Answer → Actions → Calculations → Risk/Policy → Collapsible Trace) */}
       {!running && activeInvestigation && (
         <motion.div
           key={activeInvestigation.investigationId}
@@ -179,7 +235,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
             </div>
           )}
 
-          {/* Executive Brief Dossier Card */}
+          {/* 1. Executive Brief Dossier Card */}
           <div className="hotel-surface p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
               <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-2">
@@ -190,12 +246,12 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                 <span>Period {formatPeriodLabel(activeInvestigation.targetPeriod)}</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Model:{' '}
+                  Brief author:{' '}
                   <span className="text-[var(--text-primary)] font-medium">
                     {activeInvestigation.llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY'
                       ? `Nebius Token Factory (${activeInvestigation.modelTelemetry?.modelId ?? 'Open Model'})`
                       : activeInvestigation.llmSynthesisMode === 'GEMINI_BASELINE'
-                        ? `Cloud Baseline (${activeInvestigation.modelTelemetry?.modelId ?? 'gemini-4-hydrogen'})`
+                        ? `Cloud Baseline (${activeInvestigation.modelTelemetry?.modelId ?? 'gemini-2.5-flash'})`
                         : 'Deterministic Financial Engine'}
                   </span>
                 </span>
@@ -220,16 +276,16 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
 
             <div>
               <h3 className="font-display text-2xl font-semibold text-[var(--text-primary)] leading-snug">
-                {activeInvestigation.executiveAnswer.headline}
+                {humanizePolicyProse(activeInvestigation.executiveAnswer.headline)}
               </h3>
             </div>
 
-            {/* 4 Executive Summary Pillars: What Happened / Why / Responsible / Worth */}
+            {/* Executive Summary Pillars + 3 Verified Metric Tiles */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-1">
               <div className="lg:col-span-4 space-y-1.5">
                 <div className="text-xs font-semibold text-[var(--text-muted)]">What happened</div>
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {activeInvestigation.executiveAnswer.whatHappened}
+                  {humanizePolicyProse(activeInvestigation.executiveAnswer.whatHappened)}
                 </p>
               </div>
               <div className="lg:col-span-5 space-y-1.5">
@@ -237,7 +293,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                   Why it happened (verified root causes)
                 </div>
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {activeInvestigation.executiveAnswer.whyItHappened}
+                  {humanizePolicyProse(activeInvestigation.executiveAnswer.whyItHappened)}
                 </p>
               </div>
               <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] pt-4 lg:pt-0 lg:pl-5 space-y-3">
@@ -250,13 +306,17 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                 <div>
                   <div className="text-xs text-[var(--text-muted)]">Monthly GOP Contraction</div>
                   <div className="text-lg font-mono tabular-nums font-semibold text-[var(--signal-loss)] mt-0.5">
-                    -{formatEur(activeInvestigation.executiveAnswer.totalGopShortfallEur)}
+                    −{formatEur(activeInvestigation.executiveAnswer.totalGopShortfallEur)}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-[var(--text-muted)]">Quantified Recovery Potential</div>
                   <div className="text-lg font-mono tabular-nums font-semibold text-[var(--signal-gain)] mt-0.5">
                     +{formatEur(activeInvestigation.executiveAnswer.recoverableMonthlyGopEur)}/mo
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Top {recommendedOpps.length} of {Math.max(totalActiveOppsCount, recommendedOpps.length)} active
+                    actions
                   </div>
                 </div>
               </div>
@@ -265,149 +325,65 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
 
           <BrassHairline />
 
-          {/* 8-Agent Orchestration Execution Trace */}
+          {/* 2. Recommended Interventions for GM Approval */}
           <div className="hotel-surface overflow-hidden">
-            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4">
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-                  Multi-Agent Execution Trace (8 Specialized Agents)
+                  Recommended Interventions for GM Approval
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Inspect each agent’s typed handoff, read-only tool calls, findings, and traceable evidence citations
+                  Select an action to inspect the calculation chain and approve or reject in the Opportunity Center
                 </p>
               </div>
-              <div className="text-xs text-[var(--text-muted)] font-mono">8 / 8 steps completed</div>
+              <span className="text-xs font-mono tabular-nums text-[var(--signal-gain)] font-medium">
+                Top {recommendedOpps.length} of {Math.max(totalActiveOppsCount, recommendedOpps.length)} actions · +
+                {formatEur(activeInvestigation.executiveAnswer.recoverableMonthlyGopEur)}/mo
+              </span>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left Rail: Ordered 8 Agent Steps */}
-              <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                {activeInvestigation.agentTraces.map((step) => {
-                  const isActive = currentTrace?.stepNumber === step.stepNumber;
-                  return (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {recommendedOpps.map((opp) => (
+                <div
+                  key={opp.opportunityId}
+                  className="px-5 py-4 hover:bg-[var(--bg-hover)] transition-colors flex items-start justify-between gap-4"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-xs text-[var(--text-muted)] flex items-center gap-2">
+                      <span className="font-mono font-medium text-[var(--accent-text)]">{opp.opportunityId}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{opp.propertyName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{opp.responsibleDepartment}</span>
+                    </div>
+                    <div className="text-sm font-medium text-[var(--text-primary)]">{opp.title}</div>
+                    <p className="text-xs text-[var(--text-secondary)]">{opp.proposedAction}</p>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1.5">
+                    <div className="text-sm font-mono tabular-nums font-semibold text-[var(--signal-gain)]">
+                      +{formatEur(opp.expectedMonthlyImpactEur)}/mo
+                    </div>
                     <button
-                      key={step.stepNumber}
-                      type="button"
-                      onClick={() => setSelectedStep(step.stepNumber)}
-                      className={`w-full text-left px-5 py-3.5 transition-colors cursor-pointer flex items-start justify-between gap-3 ${
-                        isActive ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
-                      }`}
+                      onClick={() => onReviewOpportunity(opp.opportunityId)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer whitespace-nowrap"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="font-mono text-[var(--text-muted)]">0{step.stepNumber}</span>
-                          <span
-                            className={`font-semibold ${
-                              isActive ? 'text-[var(--accent-brass)]' : 'text-[var(--text-primary)]'
-                            }`}
-                          >
-                            {step.agent}
-                          </span>
-                        </div>
-                        <div className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{step.phase}</div>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-[var(--signal-gain)] shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{step.durationMs}ms</span>
-                      </div>
+                      <span>Review &amp; Decide</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
-                  );
-                })}
-              </div>
-
-              {/* Right Panel: Selected Agent Step Inspection with Smooth Crossfade */}
-              <div className="lg:col-span-8 p-6">
-                <AnimatePresence mode="wait">
-                  {currentTrace && (
-                    <motion.div
-                      key={currentTrace.stepNumber}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18, ease: SILK_EASE }}
-                      className="space-y-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-                        <div>
-                          <div className="text-xs text-[var(--text-muted)]">
-                            Step 0{currentTrace.stepNumber} · {currentTrace.phase}
-                          </div>
-                          <h4 className="font-display text-xl font-semibold text-[var(--text-primary)] mt-0.5">
-                            {currentTrace.agent}
-                          </h4>
-                        </div>
-                        <div className="text-xs text-[var(--text-muted)] font-mono">
-                          Handoff →{' '}
-                          <span className="text-[var(--text-primary)] font-medium">{currentTrace.handoffTo}</span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-semibold text-[var(--text-muted)] mb-1">Agent Analysis</div>
-                        <p className="text-sm text-[var(--text-primary)] leading-relaxed">{currentTrace.summary}</p>
-                      </div>
-
-                      <div>
-                        <div className="text-xs font-semibold text-[var(--text-muted)] mb-2">Structured Findings</div>
-                        <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
-                          {currentTrace.structuredFindings.map((finding, i) => (
-                            <li key={i} className="flex items-start gap-2">
-                              <span className="text-[var(--accent-brass)] font-mono text-xs mt-0.5">•</span>
-                              <span>{finding}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--border-subtle)]">
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--text-muted)] mb-1.5">
-                            Controlled Tools Invoked
-                          </div>
-                          <div className="space-y-1">
-                            {currentTrace.toolsInvoked.map((tool) => (
-                              <div key={tool} className="text-xs font-mono text-[var(--text-secondary)]">
-                                {tool}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--text-muted)] mb-1.5">
-                            Traceable Evidence Citations
-                          </div>
-                          <div className="space-y-2">
-                            {currentTrace.citations.map((cit) => (
-                              <div key={cit.citationId} className="text-xs">
-                                <div className="font-medium text-[var(--text-primary)]">
-                                  {cit.label}{' '}
-                                  <span className="font-mono text-[var(--text-muted)]">({cit.sourceRef})</span>
-                                </div>
-                                <div className="font-mono tabular-nums text-[var(--text-secondary)]">
-                                  {cit.exactValue}
-                                  {cit.comparison ? ` · ${cit.comparison}` : ''}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Traceable Financial Calculations Table */}
+          {/* 3. Traceable Financial Calculations Table */}
           <div className="hotel-surface overflow-hidden">
             <div className="px-5 py-4 border-b border-[var(--border-subtle)]">
               <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
                 Traceable Financial Calculations
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Every metric below is computed deterministically by the Financial Intelligence Engine — never generated
-                by an LLM
+                Every metric below is computed deterministically by the Financial Intelligence Engine — math is never
+                done by the model
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -448,95 +424,229 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
             </div>
           </div>
 
-          {/* Recommended Interventions + Adversarial Challenges & Policy RAG */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            <div className="xl:col-span-7 hotel-surface overflow-hidden">
-              <div className="px-5 py-4 border-b border-[var(--border-subtle)]">
-                <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-                  Recommended Interventions for GM Approval
-                </h3>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Select an action to inspect full calculation assumptions and approve or reject in the Opportunity
-                  Center
-                </p>
+          {/* 4. Risk Challenge & Policy Grounding */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {/* Adversarial Challenges */}
+            <div className="hotel-surface p-5 space-y-3">
+              <div className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text-primary)]">
+                <ShieldAlert className="w-4 h-4 text-[var(--signal-warn)]" />
+                <span>Adversarial Review (Risk &amp; Challenge)</span>
               </div>
               <div className="divide-y divide-[var(--border-subtle)]">
-                {recommendedOpps.map((opp) => (
-                  <div
-                    key={opp.opportunityId}
-                    className="px-5 py-4 hover:bg-[var(--bg-hover)] transition-colors flex items-start justify-between gap-4"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-xs text-[var(--text-muted)] flex items-center gap-2">
-                        <span className="font-mono text-[var(--text-secondary)]">{opp.opportunityId}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{opp.propertyName}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{opp.responsibleDepartment}</span>
-                      </div>
-                      <div className="text-sm font-medium text-[var(--text-primary)]">{opp.title}</div>
-                      <p className="text-xs text-[var(--text-secondary)]">{opp.proposedAction}</p>
+                {activeInvestigation.adversarialChallenges.slice(0, 3).map((ch) => (
+                  <div key={ch.targetOpportunityId} className="py-2.5 first:pt-0 last:pb-0 space-y-1 text-xs">
+                    <div className="font-mono font-medium text-[var(--accent-text)]">{ch.targetOpportunityId}</div>
+                    <div className="text-[var(--text-secondary)]">
+                      <span className="font-medium text-[var(--signal-warn)]">Challenge:</span> {ch.challenge}
                     </div>
-                    <div className="text-right shrink-0 space-y-1.5">
-                      <div className="text-sm font-mono tabular-nums font-semibold text-[var(--signal-gain)]">
-                        +{formatEur(opp.expectedMonthlyImpactEur)}/mo
-                      </div>
-                      <button
-                        onClick={() => onReviewOpportunity(opp.opportunityId)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-brass)] hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        <span>Review &amp; Decide</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="text-[var(--text-muted)]">
+                      <span className="font-medium text-[var(--text-primary)]">Stress Check:</span> {ch.mitigation}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="xl:col-span-5 space-y-6">
-              {/* Adversarial Challenges */}
-              <div className="hotel-surface p-5 space-y-3">
-                <div className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text-primary)]">
-                  <ShieldAlert className="w-4 h-4 text-[var(--signal-warn)]" />
-                  <span>Adversarial Review (Risk &amp; Challenge)</span>
-                </div>
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {activeInvestigation.adversarialChallenges.slice(0, 3).map((ch) => (
-                    <div key={ch.targetOpportunityId} className="py-2.5 first:pt-0 last:pb-0 space-y-1 text-xs">
-                      <div className="font-mono font-medium text-[var(--text-primary)]">{ch.targetOpportunityId}</div>
-                      <div className="text-[var(--text-secondary)]">
-                        <span className="font-medium text-[var(--signal-warn)]">Challenge:</span> {ch.challenge}
-                      </div>
-                      <div className="text-[var(--text-muted)]">
-                        <span className="font-medium text-[var(--text-primary)]">Stress Check:</span> {ch.mitigation}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            {/* RAG Knowledge Citations */}
+            <div className="hotel-surface p-5 space-y-3">
+              <div className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text-primary)]">
+                <BookOpen className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>Retrieved Knowledge &amp; Policy Grounding</span>
               </div>
-
-              {/* RAG Knowledge Citations */}
-              <div className="hotel-surface p-5 space-y-3">
-                <div className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text-primary)]">
-                  <BookOpen className="w-4 h-4 text-[var(--accent-brass)]" />
-                  <span>Retrieved Knowledge &amp; Policy Grounding</span>
-                </div>
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {activeInvestigation.ragReferences.map((doc) => (
-                    <div key={doc.docId} className="py-2.5 first:pt-0 last:pb-0 text-xs space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-[var(--text-primary)]">{doc.title}</span>
-                        <span className="font-mono text-[var(--text-muted)] shrink-0">{doc.docId}</span>
-                      </div>
-                      <div className="text-[var(--text-muted)]">
-                        {doc.factType.replace('_', ' ')} · {doc.sourceRef}
-                      </div>
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {activeInvestigation.ragReferences.map((doc) => (
+                  <div key={doc.docId} className="py-2.5 first:pt-0 last:pb-0 text-xs space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-[var(--text-primary)]">{doc.title}</span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">{doc.docId}</span>
                     </div>
-                  ))}
-                </div>
+                    <div className="text-[var(--text-muted)]">
+                      {doc.factType.replace('_', ' ')} · {doc.sourceRef}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
+          </div>
+
+          {/* 5. Collapsible Honest 8-Step Agent Execution Trace (Collapsed by Default) */}
+          <div className="hotel-surface overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setTraceExpanded((prev) => !prev)}
+              aria-expanded={traceExpanded}
+              className="w-full px-5 py-4 text-left flex flex-wrap items-center justify-between gap-4 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+            >
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  {traceExpanded ? (
+                    <ChevronDown className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+                  )}
+                  <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                    Execution Trace (Audit &amp; Provenance)
+                  </h3>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] pl-6">
+                  Math is never done by the model.{' '}
+                  <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                    {getTraceSummaryLine(activeInvestigation)}
+                  </span>
+                </p>
+              </div>
+              <span className="text-xs font-medium text-[var(--accent-text)] shrink-0">
+                {traceExpanded ? 'Hide trace' : 'Inspect all 8 steps'}
+              </span>
+            </button>
+
+            {traceExpanded && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-[var(--border-subtle)]">
+                {/* Left Rail: Ordered 8 Agent Steps with Honest Tool vs LLM Badges */}
+                <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+                  {activeInvestigation.agentTraces.map((step) => {
+                    const isActive = currentTrace?.stepNumber === step.stepNumber;
+                    const badge = getStepBadge(step.stepNumber, activeInvestigation);
+                    return (
+                      <button
+                        key={step.stepNumber}
+                        type="button"
+                        onClick={() => setSelectedStep(step.stepNumber)}
+                        className={`w-full text-left px-5 py-3.5 transition-colors cursor-pointer flex items-start justify-between gap-3 ${
+                          isActive ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="font-mono text-[var(--text-muted)]">0{step.stepNumber}</span>
+                            <span
+                              className={`font-semibold ${
+                                isActive ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {step.agent}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate">
+                            <span
+                              className={
+                                badge.isLlm
+                                  ? 'text-[var(--accent-text)] font-medium'
+                                  : 'text-[var(--text-muted)]'
+                              }
+                            >
+                              {badge.label}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-[var(--signal-gain)] shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{step.durationMs}ms</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Right Panel: Selected Agent Step Inspection */}
+                <div className="lg:col-span-7 p-6">
+                  <AnimatePresence mode="wait">
+                    {currentTrace && (
+                      <motion.div
+                        key={currentTrace.stepNumber}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18, ease: SILK_EASE }}
+                        className="space-y-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                          <div>
+                            <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-2">
+                              <span>
+                                Step 0{currentTrace.stepNumber} · {currentTrace.phase}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                className={`font-mono ${
+                                  getStepBadge(currentTrace.stepNumber, activeInvestigation).isLlm
+                                    ? 'text-[var(--accent-text)] font-semibold'
+                                    : 'text-[var(--text-secondary)]'
+                                }`}
+                              >
+                                {getStepBadge(currentTrace.stepNumber, activeInvestigation).label}
+                              </span>
+                            </div>
+                            <h4 className="font-display text-xl font-semibold text-[var(--text-primary)] mt-0.5">
+                              {currentTrace.agent}
+                            </h4>
+                          </div>
+                          <div className="text-xs text-[var(--text-muted)] font-mono">
+                            Handoff →{' '}
+                            <span className="text-[var(--text-primary)] font-medium">{currentTrace.handoffTo}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--text-muted)] mb-1">Step Output</div>
+                          <p className="text-sm text-[var(--text-primary)] leading-relaxed">
+                            {humanizePolicyProse(currentTrace.summary)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <div className="text-xs font-semibold text-[var(--text-muted)] mb-2">
+                            Structured Findings
+                          </div>
+                          <ul className="space-y-1.5 text-sm text-[var(--text-secondary)]">
+                            {currentTrace.structuredFindings.map((finding, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="text-[var(--accent-text)] font-mono text-xs mt-0.5">•</span>
+                                <span>{finding}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--border-subtle)]">
+                          <div>
+                            <div className="text-xs font-semibold text-[var(--text-muted)] mb-1.5">
+                              Controlled Tools Invoked
+                            </div>
+                            <div className="space-y-1">
+                              {currentTrace.toolsInvoked.map((tool) => (
+                                <div key={tool} className="text-xs font-mono text-[var(--text-secondary)]">
+                                  {tool}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-[var(--text-muted)] mb-1.5">
+                              Traceable Evidence Citations
+                            </div>
+                            <div className="space-y-2">
+                              {currentTrace.citations.map((cit) => (
+                                <div key={cit.citationId} className="text-xs">
+                                  <div className="font-medium text-[var(--text-primary)]">
+                                    {cit.label}{' '}
+                                    <span className="font-mono text-[var(--text-muted)]">({cit.sourceRef})</span>
+                                  </div>
+                                  <div className="font-mono tabular-nums text-[var(--text-secondary)]">
+                                    {cit.exactValue}
+                                    {cit.comparison ? ` · ${cit.comparison}` : ''}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
@@ -554,6 +664,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                 type="button"
                 onClick={() => {
                   setSelectedStep(1);
+                  setTraceExpanded(false);
                   onSelectHistory(inv);
                 }}
                 className="w-full py-2.5 text-left flex items-center justify-between gap-4 hover:bg-[var(--bg-hover)] px-2 rounded transition-colors cursor-pointer"
@@ -564,7 +675,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                     {inv.investigationId} · {formatPeriodLabel(inv.targetPeriod)} · {inv.actor}
                   </div>
                 </div>
-                <span className="text-xs font-mono text-[var(--accent-brass)] shrink-0">Open</span>
+                <span className="text-xs font-mono text-[var(--accent-text)] shrink-0">Open</span>
               </button>
             ))}
           </div>

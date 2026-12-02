@@ -24,13 +24,13 @@ Because the public Shared App URL (`ais-pre-...`) currently returns **HTTP 404**
 
 ## 2. Demo Access & Role-Switching Instructions
 
-**No login or password is required for judges.** The application is designed to boot directly into the preloaded synthetic portfolio (**Aurelia Hospitality Group**, 5 properties, 13 months `2025-10`–`2026-10`, seed `20261001`) as **Elena Vance (General Manager)**.
+**No login or password is required for judges.** The application is designed to boot directly into the preloaded synthetic portfolio (**Aurelia Hospitality Group**, 5 properties, 13 months `2025-10`–`2026-10`, seed `20261001`) as **Katrin Lindner (General Manager)**.
 
 Judges can test all four enterprise personas immediately via the **Role Switcher** in the top navigation bar (which sets server-validated `x-trm-role` and `x-trm-actor` headers):
 
 | Demo Persona | Role | Property Access | Governance Permissions |
 |---|---|---|---|
-| **Elena Vance** *(Default)* | `General Manager` | All 5 properties (`GROUP`) | Full view, run AI investigations, approve/reject opportunities, record post-close outcomes |
+| **Katrin Lindner** *(Default)* | `General Manager` | All 5 properties (`GROUP`) | Full view, run AI investigations, approve/reject opportunities, record post-close outcomes |
 | **Marcus Sterling** | `Group Revenue Manager` | All 5 properties (`GROUP`) | Full view, run AI investigations, approve/reject opportunities |
 | **Dr. Clara Lindqvist** | `Finance Director` | All 5 properties (`GROUP`) | Full view, run AI investigations, approve/reject opportunities, audit & eval oversight |
 | **Lukas Weber** | `Property Viewer` | **`PROP-BER` (Hotel Berlin Mitte) ONLY** | Read-only scoped to Berlin; server returns **HTTP 403** on other properties and all decision mutations |

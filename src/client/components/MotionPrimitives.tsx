@@ -67,7 +67,7 @@ export const BrassHairline: React.FC<{ className?: string }> = ({ className = ''
     animate={{ scaleX: 1, opacity: 1 }}
     transition={{ duration: 0.42, ease: SILK_EASE }}
     style={{ transformOrigin: 'left center' }}
-    className={`h-px w-full bg-gradient-to-r from-[var(--accent-brass)]/50 via-[var(--border-subtle)] to-transparent ${className}`}
+    className={`h-px w-full bg-[var(--border-subtle)] ${className}`}
   />
 );
 
@@ -149,7 +149,7 @@ export const SilkSegmentedControl: React.FC<{
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
-          className={`relative px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`relative px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] ${
             isActive
               ? 'text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -179,10 +179,10 @@ export const TactileButton: React.FC<
 > = ({ variant = 'primary', className = '', children, ...rest }) => {
   const variantClasses =
     variant === 'primary'
-      ? 'hotel-cta font-medium'
+      ? 'hotel-cta font-semibold'
       : variant === 'danger'
-        ? 'bg-[var(--bg-surface)] border border-[var(--signal-loss-border)] text-[var(--signal-loss)] hover:bg-[var(--signal-loss-soft)] font-medium'
-        : 'bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] font-medium';
+        ? 'bg-[var(--bg-surface)] border border-[var(--signal-loss-border)] text-[var(--signal-loss)] hover:bg-[var(--signal-loss-soft)] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]'
+        : 'bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]';
 
   return (
     <motion.button

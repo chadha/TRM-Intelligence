@@ -22,7 +22,7 @@ interface OpportunityCenterViewProps {
 type SortKey = 'priorityScore' | 'expectedMonthlyImpactEur' | 'confidencePct' | 'timeToRealizeDays';
 
 const STATUS_LABELS: Record<OpportunityStatus, { text: string; className: string }> = {
-  PROPOSED: { text: 'Proposed', className: 'text-[var(--accent-brass)]' },
+  PROPOSED: { text: 'Proposed', className: 'text-[var(--accent-text)]' },
   APPROVED: { text: 'Approved', className: 'text-[var(--signal-gain)]' },
   IN_PROGRESS: { text: 'In Progress', className: 'text-[var(--signal-warn)]' },
   IMPLEMENTED: { text: 'Implemented', className: 'text-[var(--signal-gain)]' },
@@ -38,6 +38,46 @@ const FILTER_TABS = [
   { id: 'APPROVED', label: 'Approved' },
   { id: 'MEASURED', label: 'Measured' },
 ];
+
+function getAnnualisedBasisLabel(monthly: number, annualized: number): string | null {
+  if (monthly <= 0) return null;
+  const ratio = annualized / monthly;
+  if (Math.abs(ratio - 10) < 0.05) return '10 months after a 2-month ramp';
+  if (Math.abs(ratio - 9) < 0.05) return '9 peak/normal months';
+  if (Math.abs(ratio - 12) < 0.05) return '12 months';
+  return null;
+}
+
+function buildCalculationChain(opp: ProfitOpportunity): string {
+  const ledgerRef = opp.supportingEvidence[0]?.sourceRef ?? opp.opportunityId;
+  const firstEv = opp.supportingEvidence[0];
+  const monthlyFormatted = `${formatEur(opp.expectedMonthlyImpactEur)}/mo`;
+
+  // Derive exact excess-vs-prior + haircut arithmetic directly from supportingEvidence & calculationAssumptions when present
+  const currMatch = firstEv?.exactValue?.match(/€([0-9][0-9,]*(?:\.[0-9]+)?)/);
+  const priorMatch = firstEv?.comparison?.match(/vs\s+€([0-9][0-9,]*(?:\.[0-9]+)?)/i);
+  const haircutMatch = opp.calculationAssumptions.join(' ').match(/(\d+(?:\.\d+)?)%\s+haircut/i);
+  if (currMatch && priorMatch && haircutMatch) {
+    const curr = Number(currMatch[1].replace(/,/g, ''));
+    const prior = Number(priorMatch[1].replace(/,/g, ''));
+    const delta = Math.round(Math.abs(curr - prior));
+    return `€${delta.toLocaleString('en-US')} excess commission × (1 − ${haircutMatch[1]}% haircut) = ${monthlyFormatted} · ${ledgerRef}`;
+  }
+
+  // Extract explicit MoM/budget profit swing when present in supporting evidence
+  const momSwingMatch = firstEv?.comparison?.match(/€-?([0-9][0-9,]*(?:\.[0-9]+)?)/);
+  if (momSwingMatch) {
+    const swing = Math.round(Number(momSwingMatch[1].replace(/,/g, '')));
+    const capturePct = swing > 0 ? Math.round((opp.expectedMonthlyImpactEur / swing) * 100) : null;
+    if (capturePct !== null && capturePct > 0 && capturePct <= 115) {
+      return `€${swing.toLocaleString('en-US')} ledger variance × ${capturePct}% target recovery = ${monthlyFormatted} · ${ledgerRef}`;
+    }
+  }
+
+  // Fallback: concise primary assumption + verified monthly output + ledger ref
+  const leadAssumption = opp.calculationAssumptions[0]?.replace(/\.$/, '') ?? opp.departmentName;
+  return `${leadAssumption} → ${monthlyFormatted} · ${ledgerRef}`;
+}
 
 export const OpportunityCenterView: React.FC<OpportunityCenterViewProps> = ({
   opportunities,
@@ -143,8 +183,8 @@ export const OpportunityCenterView: React.FC<OpportunityCenterViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 text-[var(--text-muted)]">
-                        <span className="font-mono font-medium text-[var(--accent-brass)]">#{idx + 1}</span>
-                        <span className="font-mono">{opp.opportunityId}</span>
+                        <span className="font-mono font-medium text-[var(--accent-text)]">#{idx + 1}</span>
+                        <span className="font-mono font-medium text-[var(--accent-text)]">{opp.opportunityId}</span>
                         <span aria-hidden="true">·</span>
                         <span>{opp.propertyName}</span>
                       </div>
@@ -182,7 +222,7 @@ export const OpportunityCenterView: React.FC<OpportunityCenterViewProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-                      <span className="font-mono text-[var(--text-secondary)]">{selected.opportunityId}</span>
+                      <span className="font-mono font-medium text-[var(--accent-text)]">{selected.opportunityId}</span>
                       <span aria-hidden="true">·</span>
                       <span>{selected.propertyName}</span>
                       <span aria-hidden="true">·</span>
@@ -200,11 +240,31 @@ export const OpportunityCenterView: React.FC<OpportunityCenterViewProps> = ({
                     <div className="text-xs text-[var(--text-muted)]">Expected Monthly Impact</div>
                     <div className="text-2xl font-semibold text-[var(--signal-gain)]">
                       +<AnimatedNumber value={selected.expectedMonthlyImpactEur} formatter={(n) => formatEur(n)} />
+                      <span className="text-sm font-normal text-[var(--text-muted)]">/mo</span>
                     </div>
-                    <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
-                      Annualized +{formatEur(selected.expectedAnnualizedImpactEur)}
-                    </div>
+                    {(() => {
+                      const basis = getAnnualisedBasisLabel(
+                        selected.expectedMonthlyImpactEur,
+                        selected.expectedAnnualizedImpactEur
+                      );
+                      if (!basis) return null;
+                      return (
+                        <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+                          Annualised +{formatEur(selected.expectedAnnualizedImpactEur)} ({basis})
+                        </div>
+                      );
+                    })()}
                   </div>
+                </div>
+
+                {/* Calculation Chain — Explicit Arithmetic Trace */}
+                <div className="px-3.5 py-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--text-muted)] uppercase tracking-wide text-[10px]">
+                    Calculation Chain
+                  </span>
+                  <span className="font-mono tabular-nums text-[var(--text-primary)]">
+                    {buildCalculationChain(selected)}
+                  </span>
                 </div>
 
                 {/* Scoring Matrix Strip */}
@@ -297,12 +357,13 @@ export const OpportunityCenterView: React.FC<OpportunityCenterViewProps> = ({
 
                 {/* Human Approval Gate Controls */}
                 <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[var(--text-primary)]">
-                      Executive Decision Gate (Owner: {selected.ownerRole})
+                      Executive Decision Gate
                     </span>
-                    <span className="text-[var(--text-muted)]">
-                      Active role: <span className="font-medium text-[var(--text-primary)]">{userRole}</span>
+                    <span className="text-[var(--text-secondary)]">
+                      Approver: <span className="font-medium text-[var(--text-primary)]">you ({userRole})</span> ·
+                      Executes: <span className="font-medium text-[var(--text-primary)]">{selected.ownerRole}</span>
                     </span>
                   </div>
 

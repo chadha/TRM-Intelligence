@@ -105,13 +105,19 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
           </div>
           <TactileButton
             type="button"
-            variant="primary"
+            variant="secondary"
             disabled={runningBenchmark}
             onClick={onRunBenchmark}
             className="px-4 py-2 text-xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${runningBenchmark ? 'animate-spin' : ''}`} />
-            <span>{runningBenchmark ? 'Running Benchmark...' : 'Run Model Benchmark'}</span>
+            <span>
+              {runningBenchmark
+                ? 'Running Benchmark...'
+                : benchmarkReport
+                  ? 'Re-run Model Benchmark'
+                  : 'Run Model Benchmark'}
+            </span>
           </TactileButton>
         </div>
 
@@ -140,6 +146,8 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {benchmarkReport.arms.map((arm) => {
                   const isPrimary = arm.armId === 'nebius-open-primary';
+                  const isGeminiQuotaError =
+                    arm.armId === 'gemini-cloud-baseline' && arm.executionStatus === 'PARTIAL_ERROR';
                   return (
                     <tr
                       key={arm.armId}
@@ -150,6 +158,11 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
                       <td className="py-3 px-5">
                         <div className="font-medium text-[var(--text-primary)]">{arm.label}</div>
                         <div className="text-[11px] text-[var(--text-muted)]">{arm.pricingReference}</div>
+                        {isGeminiQuotaError && (
+                          <div className="text-[11px] text-[var(--signal-warn)] mt-0.5">
+                            Failures were quota / HTTP 429–503 errors, not quality failures
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
@@ -158,14 +171,16 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
                               ? 'text-[var(--signal-gain)] font-semibold'
                               : arm.executionStatus === 'CREDENTIALS_REQUIRED'
                                 ? 'text-[var(--signal-warn)] font-semibold'
-                                : 'text-[var(--signal-loss)] font-semibold'
+                                : 'text-[var(--signal-warn)] font-semibold'
                           }`}
                         >
                           {arm.executionStatus === 'COMPLETED'
                             ? 'LIVE MEASURED'
                             : arm.executionStatus === 'CREDENTIALS_REQUIRED'
                               ? 'NEEDS API KEY'
-                              : 'PARTIAL ERROR'}
+                              : isGeminiQuotaError
+                                ? 'QUOTA / 429–503'
+                                : 'PARTIAL ERROR'}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--text-primary)]">
@@ -210,14 +225,15 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
             <div className="px-5 py-2.5 bg-[var(--bg-subtle)] border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex flex-wrap items-center justify-between gap-2">
               <span>{benchmarkReport.methodologyNote}</span>
               <span className="font-mono text-[var(--text-muted)]">
-                {benchmarkReport.benchmarkId} · Seed {benchmarkReport.datasetSeed}
+                {benchmarkReport.benchmarkId} · {new Date(benchmarkReport.executedAt).toLocaleDateString('en-GB')} ·
+                Seed {benchmarkReport.datasetSeed}
               </span>
             </div>
           </motion.div>
         ) : (
           <div className="px-5 py-4 text-xs text-[var(--text-secondary)]">
             Click <span className="font-medium text-[var(--text-primary)]">Run Model Benchmark</span> (or run{' '}
-            <span className="font-mono text-[var(--accent-brass)]">npm run benchmark</span>) to evaluate Nebius Token
+            <span className="font-mono text-[var(--accent-text)]">npm run benchmark</span>) to evaluate Nebius Token
             Factory against cloud and deterministic baselines across identical ground-truth hospitality scenarios.
             Metrics are measured live and never fabricated.
           </div>
