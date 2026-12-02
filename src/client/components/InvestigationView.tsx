@@ -6,6 +6,7 @@ import {
   AlertCircle,
   BookOpen,
   ShieldAlert,
+  ShieldCheck,
   Search,
   ChevronDown,
   ChevronRight,
@@ -86,17 +87,26 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
 
   const totalActiveOppsCount = opportunities.filter((o) => o.status !== 'MEASURED' && o.status !== 'REJECTED').length;
 
-  const isStepLlm = (stepNumber: number, inv: InvestigationResult): boolean =>
-    stepNumber === 7 && inv.llmSynthesisMode !== 'DETERMINISTIC_FALLBACK';
+  const isStepLlm = (stepNumber: number, inv: InvestigationResult): boolean => {
+    if (stepNumber === 7 && inv.llmSynthesisMode !== 'DETERMINISTIC_FALLBACK') return true;
+    if (stepNumber === 6 && inv.independentAudit?.status === 'COMPLETED') return true;
+    return false;
+  };
 
   const getStepBadge = (stepNumber: number, inv: InvestigationResult): { label: string; isLlm: boolean } => {
-    if (!isStepLlm(stepNumber, inv)) {
-      return { label: 'Deterministic tool', isLlm: false };
+    if (stepNumber === 6 && inv.independentAudit?.status === 'COMPLETED') {
+      return {
+        label: `LLM Auditor · ${inv.independentAudit.modelTelemetry.modelId} · Nebius Token Factory`,
+        isLlm: true,
+      };
     }
-    const modelId = inv.modelTelemetry?.modelId ?? 'Open Model';
-    const providerLabel =
-      inv.llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY' ? 'Nebius Token Factory' : 'Cloud Baseline';
-    return { label: `LLM · ${modelId} · ${providerLabel}`, isLlm: true };
+    if (stepNumber === 7 && inv.llmSynthesisMode !== 'DETERMINISTIC_FALLBACK') {
+      const modelId = inv.modelTelemetry?.modelId ?? 'Open Model';
+      const providerLabel =
+        inv.llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY' ? 'Nebius Token Factory' : 'Cloud Baseline';
+      return { label: `LLM Primary · ${modelId} · ${providerLabel}`, isLlm: true };
+    }
+    return { label: 'Deterministic tool', isLlm: false };
   };
 
   const getTraceSummaryLine = (inv: InvestigationResult): string => {
@@ -105,11 +115,25 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
     const detSteps = totalSteps - llmSteps;
     const totalMs = inv.agentTraces.reduce((s, t) => s + t.durationMs, 0);
     const secs = (totalMs / 1000).toFixed(1);
-    const cost =
-      inv.modelTelemetry?.estimatedCostUsd !== null && inv.modelTelemetry?.estimatedCostUsd !== undefined
-        ? `$${inv.modelTelemetry.estimatedCostUsd.toFixed(5)}`
-        : '$0.00000';
+    const primaryCost = inv.modelTelemetry?.estimatedCostUsd ?? 0;
+    const auditCost =
+      inv.independentAudit?.status === 'COMPLETED'
+        ? inv.independentAudit.modelTelemetry.estimatedCostUsd ?? 0
+        : 0;
+    const cost = `$${(primaryCost + auditCost).toFixed(5)}`;
     return `${totalSteps} steps · ${detSteps} deterministic · ${llmSteps} LLM · ${secs} s · ${cost}`;
+  };
+
+  const formatAuditVerdict = (
+    verdict: 'SUPPORTED_WITH_CAVEATS' | 'CHALLENGED_NEEDS_REVIEW' | 'INSUFFICIENT_EVIDENCE'
+  ): { label: string; tone: 'gain' | 'warn' | 'loss' } => {
+    if (verdict === 'SUPPORTED_WITH_CAVEATS') {
+      return { label: 'Supported with caveats', tone: 'gain' };
+    }
+    if (verdict === 'CHALLENGED_NEEDS_REVIEW') {
+      return { label: 'Challenged — GM review advised', tone: 'warn' };
+    }
+    return { label: 'Insufficient evidence', tone: 'loss' };
   };
 
   return (
@@ -122,8 +146,8 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
               AI Investigation Center
             </h2>
             <p className="text-sm text-[var(--text-secondary)] mt-0.5">
-              Ask an executive profitability question. Deterministic tools compute every figure; the open model writes
-              the executive brief under strict schema validation.
+              Ask an executive profitability question. The deterministic engine computes every figure, Qwen drafts the
+              root-cause brief, and NVIDIA Nemotron independently audits every claim before manager approval.
             </p>
           </div>
           <div className="text-xs text-[var(--text-muted)] font-mono shrink-0">
@@ -206,7 +230,7 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
             Running Hospitality Profitability Investigation
           </div>
           <div className="text-xs text-[var(--text-muted)]">
-            7 deterministic ledger &amp; policy tools + 1 Nebius open-model synthesis step
+            6 deterministic ledger &amp; policy tools + Qwen primary brief + NVIDIA Nemotron independent evidence audit
           </div>
         </motion.div>
       )}
@@ -235,7 +259,61 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
             </div>
           )}
 
-          {/* 1. Executive Brief Dossier Card */}
+          {/* 0. Four-Role Decision Separation Strip (15-second executive clarity) */}
+          <div className="hotel-surface overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] text-xs">
+              <div className="px-4 py-3 space-y-0.5">
+                <div className="font-mono text-[11px] text-[var(--text-muted)]">01 · FINANCIAL ENGINE</div>
+                <div className="font-semibold text-[var(--text-primary)]">Verified USALI Facts</div>
+                <div className="text-[var(--text-secondary)]">
+                  Deterministic math · {activeInvestigation.keyCalculations.length} traced KPIs
+                </div>
+              </div>
+              <div className="px-4 py-3 space-y-0.5">
+                <div className="font-mono text-[11px] text-[var(--accent-text)]">02 · QWEN (PRIMARY AI)</div>
+                <div className="font-semibold text-[var(--text-primary)]">Proposed Root Cause</div>
+                <div className="text-[var(--text-secondary)] truncate" title={activeInvestigation.modelTelemetry?.modelId}>
+                  {activeInvestigation.modelTelemetry?.modelId ?? 'Deterministic fallback'} ·{' '}
+                  {activeInvestigation.modelTelemetry?.latencyMs ?? 0}ms
+                </div>
+              </div>
+              <div className="px-4 py-3 space-y-0.5">
+                <div className="font-mono text-[11px] text-[var(--accent-text)]">03 · NEMOTRON (AUDITOR)</div>
+                <div className="font-semibold text-[var(--text-primary)]">Independent Audit</div>
+                <div className="text-[var(--text-secondary)]">
+                  {activeInvestigation.independentAudit?.status === 'COMPLETED' &&
+                  activeInvestigation.independentAudit.findings ? (
+                    <span
+                      style={{
+                        color:
+                          formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).tone === 'gain'
+                            ? 'var(--signal-gain)'
+                            : formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).tone ===
+                                'warn'
+                              ? 'var(--signal-warn)'
+                              : 'var(--signal-loss)',
+                      }}
+                      className="font-medium"
+                    >
+                      {formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).label} (
+                      {activeInvestigation.independentAudit.findings.overallConfidencePct}%)
+                    </span>
+                  ) : (
+                    <span>Deterministic stress fallback</span>
+                  )}
+                </div>
+              </div>
+              <div className="px-4 py-3 space-y-0.5">
+                <div className="font-mono text-[11px] text-[var(--text-muted)]">04 · HUMAN MANAGER</div>
+                <div className="font-semibold text-[var(--text-primary)]">Final Approval Gate</div>
+                <div className="text-[var(--text-secondary)]">
+                  {recommendedOpps.length} action{recommendedOpps.length === 1 ? '' : 's'} awaiting GM sign-off
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 1. Executive Brief Dossier Card (Qwen Proposed Investigation) */}
           <div className="hotel-surface p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
               <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-2">
@@ -322,6 +400,217 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
               </div>
             </div>
           </div>
+
+          {/* 1b. Independent AI Auditor Panel (NVIDIA Nemotron via Nebius Token Factory) */}
+          {activeInvestigation.independentAudit && (
+            <div className="hotel-surface overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[var(--accent-text)] shrink-0" />
+                    <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                      Independent Evidence Audit (NVIDIA Nemotron)
+                    </h3>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Read-only second-model challenge of Qwen&apos;s brief against verified ledger facts — never overrides
+                    engine math or approves actions
+                  </p>
+                </div>
+                <div className="text-right space-y-0.5">
+                  {activeInvestigation.independentAudit.status === 'COMPLETED' &&
+                  activeInvestigation.independentAudit.findings ? (
+                    <>
+                      <div
+                        className="text-xs font-semibold"
+                        style={{
+                          color:
+                            formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).tone ===
+                            'gain'
+                              ? 'var(--signal-gain)'
+                              : formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).tone ===
+                                  'warn'
+                                ? 'var(--signal-warn)'
+                                : 'var(--signal-loss)',
+                        }}
+                      >
+                        {formatAuditVerdict(activeInvestigation.independentAudit.findings.auditVerdict).label} ·{' '}
+                        {activeInvestigation.independentAudit.findings.overallConfidencePct}% evidence confidence
+                      </div>
+                      <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                        {activeInvestigation.independentAudit.modelTelemetry.modelId} ·{' '}
+                        {activeInvestigation.independentAudit.modelTelemetry.latencyMs}ms
+                        {activeInvestigation.independentAudit.modelTelemetry.estimatedCostUsd !== null
+                          ? ` · $${activeInvestigation.independentAudit.modelTelemetry.estimatedCostUsd.toFixed(5)}`
+                          : ''}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-xs font-mono text-[var(--signal-warn)]">Deterministic Stress Fallback</div>
+                  )}
+                </div>
+              </div>
+
+              {activeInvestigation.independentAudit.status === 'COMPLETED' &&
+              activeInvestigation.independentAudit.findings ? (
+                <div className="p-5 space-y-5 text-xs">
+                  {/* Audit Summary + Root-Cause Challenge + Unsupported Claims */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div className="lg:col-span-7 space-y-2">
+                      <div className="font-semibold text-[var(--text-muted)]">
+                        Independent Root-Cause Challenge
+                      </div>
+                      <p className="text-sm text-[var(--text-primary)] leading-relaxed">
+                        {activeInvestigation.independentAudit.findings.rootCauseChallenge}
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                        {activeInvestigation.independentAudit.findings.executiveSummary}
+                      </p>
+                    </div>
+                    <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] pt-4 lg:pt-0 lg:pl-5 space-y-2">
+                      <div className="font-semibold text-[var(--text-muted)]">
+                        Unsupported Claims Check (
+                        {activeInvestigation.independentAudit.findings.unsupportedClaimsDetected.length})
+                      </div>
+                      {activeInvestigation.independentAudit.findings.unsupportedClaimsDetected.length > 0 ? (
+                        <ul className="space-y-1.5">
+                          {activeInvestigation.independentAudit.findings.unsupportedClaimsDetected.map((claim, idx) => (
+                            <li
+                              key={idx}
+                              className="p-2 rounded border text-xs leading-snug"
+                              style={{
+                                backgroundColor: 'var(--signal-loss-soft)',
+                                borderColor: 'var(--signal-loss-border)',
+                                color: 'var(--signal-loss)',
+                              }}
+                            >
+                              {claim}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="text-xs text-[var(--signal-gain)] font-medium">
+                          0 unsupported claims detected — every material figure in Qwen&apos;s brief traces to the
+                          Financial Intelligence Engine.
+                        </div>
+                      )}
+
+                      {activeInvestigation.independentAudit.findings.contradictionsAndGaps.length > 0 && (
+                        <div className="pt-2 space-y-1">
+                          <div className="font-semibold text-[var(--text-muted)]">
+                            Contradictions &amp; Confidence Gaps
+                          </div>
+                          <ul className="space-y-1 text-[var(--text-secondary)]">
+                            {activeInvestigation.independentAudit.findings.contradictionsAndGaps.map((gap, idx) => (
+                              <li key={idx} className="flex items-start gap-1.5">
+                                <span className="text-[var(--signal-warn)] font-mono">•</span>
+                                <span>{gap}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Claim-by-Claim Evidence Audit */}
+                  <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2">
+                    <div className="font-semibold text-[var(--text-muted)]">
+                      Claim-Level Evidence Verification
+                    </div>
+                    <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-md overflow-hidden">
+                      {activeInvestigation.independentAudit.findings.evidenceAudit.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="px-3.5 py-2.5 flex flex-col md:flex-row md:items-start justify-between gap-2 bg-[var(--bg-surface)]"
+                        >
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="font-medium text-[var(--text-primary)]">{item.claim}</div>
+                            <div className="text-[var(--text-secondary)]">{item.note}</div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+                            {item.sourceRef && (
+                              <span className="text-[var(--text-muted)]">{item.sourceRef}</span>
+                            )}
+                            <span
+                              className="font-semibold"
+                              style={{
+                                color:
+                                  item.status === 'VERIFIED'
+                                    ? 'var(--signal-gain)'
+                                    : item.status === 'PARTIALLY_SUPPORTED'
+                                      ? 'var(--signal-warn)'
+                                      : 'var(--signal-loss)',
+                              }}
+                            >
+                              {item.status.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Missing Evidence, Alternative Explanations, and Opportunity Critique */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 border-t border-[var(--border-subtle)] pt-4">
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-[var(--text-muted)]">Missing Evidence to Verify</div>
+                      <ul className="space-y-1.5 text-[var(--text-secondary)]">
+                        {activeInvestigation.independentAudit.findings.missingEvidence.map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5">
+                            <span className="text-[var(--accent-text)] font-mono">•</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-[var(--text-muted)]">Alternative Explanations</div>
+                      <ul className="space-y-1.5 text-[var(--text-secondary)]">
+                        {activeInvestigation.independentAudit.findings.alternativeExplanations.map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-1.5">
+                            <span className="text-[var(--accent-text)] font-mono">•</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-[var(--text-muted)]">Opportunity Challenges</div>
+                      <div className="space-y-2">
+                        {activeInvestigation.independentAudit.findings.opportunityChallenges.map((oc) => (
+                          <div key={oc.opportunityId} className="space-y-0.5">
+                            <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                              <span className="text-[var(--accent-text)] font-medium">{oc.opportunityId}</span>
+                              <span
+                                className="font-semibold"
+                                style={{
+                                  color:
+                                    oc.verdict === 'SOUND'
+                                      ? 'var(--signal-gain)'
+                                      : oc.verdict === 'CHALLENGED'
+                                        ? 'var(--signal-warn)'
+                                        : 'var(--signal-loss)',
+                                }}
+                              >
+                                {oc.verdict.replace(/_/g, ' ')}
+                              </span>
+                            </div>
+                            <div className="text-[var(--text-secondary)] leading-snug">{oc.challenge}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="px-5 py-3.5 text-xs text-[var(--text-secondary)]">
+                  {activeInvestigation.independentAudit.notice ??
+                    'Independent AI auditor unavailable; deterministic adversarial stress checks remain active below.'}
+                </div>
+              )}
+            </div>
+          )}
 
           <BrassHairline />
 

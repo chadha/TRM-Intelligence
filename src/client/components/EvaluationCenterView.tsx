@@ -146,18 +146,33 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {benchmarkReport.arms.map((arm) => {
                   const isPrimary = arm.armId === 'nebius-open-primary';
+                  const isAuditorArm = arm.role === 'PRIMARY_PLUS_AUDITOR';
                   const isGeminiQuotaError =
                     arm.armId === 'gemini-cloud-baseline' && arm.executionStatus === 'PARTIAL_ERROR';
                   return (
                     <tr
                       key={arm.armId}
                       className={
-                        isPrimary ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)] transition-colors'
+                        isPrimary || isAuditorArm
+                          ? 'bg-[var(--accent-soft)]'
+                          : 'hover:bg-[var(--bg-hover)] transition-colors'
                       }
                     >
                       <td className="py-3 px-5">
                         <div className="font-medium text-[var(--text-primary)]">{arm.label}</div>
                         <div className="text-[11px] text-[var(--text-muted)]">{arm.pricingReference}</div>
+                        {isAuditorArm && arm.auditorAvgLatencyMs !== null && arm.auditorAvgLatencyMs !== undefined && (
+                          <div className="text-[11px] font-mono text-[var(--accent-text)] mt-0.5">
+                            Auditor overhead: +{arm.auditorAvgLatencyMs.toFixed(0)}ms
+                            {arm.auditorAvgCostUsd !== null && arm.auditorAvgCostUsd !== undefined
+                              ? ` · +$${arm.auditorAvgCostUsd.toFixed(5)}`
+                              : ''}
+                            {arm.unsupportedClaimCatchRatePct !== null &&
+                            arm.unsupportedClaimCatchRatePct !== undefined
+                              ? ` · Unsupported-claim catch: ${arm.unsupportedClaimCatchRatePct.toFixed(0)}%`
+                              : ''}
+                          </div>
+                        )}
                         {isGeminiQuotaError && (
                           <div className="text-[11px] text-[var(--signal-warn)] mt-0.5">
                             Failures were quota / HTTP 429–503 errors, not quality failures

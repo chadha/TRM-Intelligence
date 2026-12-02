@@ -1,5 +1,6 @@
 import type {
   AgentStepTrace,
+  IndependentAuditReport,
   InferenceProviderMode,
   InvestigationResult,
   ModelInferenceTelemetry,
@@ -13,6 +14,7 @@ import {
   getNebiusConfig,
   invokeGeminiBaselineModel,
   invokeNebiusOpenModel,
+  invokeNemotronIndependentAudit,
   isGeminiConfigured,
 } from '../llm/nebiusTokenFactory.ts';
 
@@ -259,6 +261,12 @@ export async function runMultiAgentInvestigation(params: {
     question: params.question,
     scope: scopeLabel,
     period,
+    portfolioProperties: PROPERTIES.map((p) => ({
+      propertyId: p.propertyId,
+      name: p.name,
+      city: p.city,
+      roomsAvailable: p.roomsAvailable,
+    })),
     verifiedHeadlineNumbers: {
       priorPeriodGopEur: priorScopeKpi.gop,
       currentPeriodGopEur: targetKpi.gop,
@@ -313,8 +321,16 @@ export async function runMultiAgentInvestigation(params: {
       confidencePct: o.confidencePct,
       riskChallenge: o.riskChallengeNote,
     })),
-    policyCitations: ragDocs.map((d) => ({ id: d.docId, title: d.title, source: d.sourceRef })),
+    policyCitations: ragDocs.map((d) => ({
+      id: d.docId,
+      title: d.title,
+      source: d.sourceRef,
+      ruleSummary: d.content.slice(0, 220),
+    })),
   };
+
+  let primaryIdentifiedRootCauses: string[] | undefined;
+  let primaryCitedEvidenceRefs: string[] | undefined;
 
   const nebiusCfg = getNebiusConfig();
   if (nebiusCfg.configured) {
@@ -329,6 +345,8 @@ export async function runMultiAgentInvestigation(params: {
         riskChallengeSummary: nebiusOutcome.data.riskChallengeSummary,
         decisionBriefSummary: nebiusOutcome.data.decisionBriefSummary,
       });
+      primaryIdentifiedRootCauses = nebiusOutcome.data.identifiedRootCauses;
+      primaryCitedEvidenceRefs = nebiusOutcome.data.citedEvidenceRefs;
       llmSynthesisMode = 'NEBIUS_TOKEN_FACTORY';
       modelTelemetry = {
         provider: 'NEBIUS_TOKEN_FACTORY',
@@ -357,6 +375,8 @@ export async function runMultiAgentInvestigation(params: {
         riskChallengeSummary: geminiOutcome.data.riskChallengeSummary,
         decisionBriefSummary: geminiOutcome.data.decisionBriefSummary,
       });
+      primaryIdentifiedRootCauses = geminiOutcome.data.identifiedRootCauses;
+      primaryCitedEvidenceRefs = geminiOutcome.data.citedEvidenceRefs;
       llmSynthesisMode = 'GEMINI_BASELINE';
       modelTelemetry = {
         provider: 'GEMINI_BASELINE',
@@ -379,6 +399,76 @@ export async function runMultiAgentInvestigation(params: {
   }
 
   const decisionDuration = Math.max(35, Date.now() - t7);
+
+  // --- INDEPENDENT AI AUDITOR (NVIDIA Nemotron via Nebius Token Factory) ---
+  // Strictly read-only reviewer: challenges root cause, checks claim-level evidence support,
+  // flags unsupported claims, and critiques recommendations WITHOUT modifying Qwen's brief or deterministic figures.
+  let independentAudit: IndependentAuditReport = {
+    status: 'UNAVAILABLE',
+    auditorRole: 'INDEPENDENT_AI_AUDITOR',
+    modelTelemetry: {
+      provider: 'DETERMINISTIC_FALLBACK',
+      modelId: 'deterministic-risk-challenge-v1',
+      latencyMs: riskDuration,
+      promptTokens: 0,
+      completionTokens: 0,
+      estimatedCostUsd: 0,
+      schemaValid: true,
+    },
+    findings: null,
+    notice: 'NEBIUS_API_KEY is not configured; using deterministic adversarial stress checks.',
+  };
+
+  if (nebiusCfg.configured) {
+    const auditOutcome = await invokeNemotronIndependentAudit({
+      groundedFacts,
+      proposedInvestigation: {
+        headline: synthesis.headline,
+        whatHappened: synthesis.whatHappened,
+        whyItHappened: synthesis.whyItHappened,
+        primaryPropertyId: worstProp.propertyId,
+        identifiedRootCauses: primaryIdentifiedRootCauses,
+        citedEvidenceRefs: primaryCitedEvidenceRefs,
+        recommendedOpportunityIds: topOpps.map((o) => o.opportunityId),
+        rootCauseNarrative: synthesis.rootCauseNarrative,
+        riskChallengeSummary: synthesis.riskChallengeSummary,
+        decisionBriefSummary: synthesis.decisionBriefSummary,
+      },
+    });
+
+    if (auditOutcome.ok && auditOutcome.data) {
+      independentAudit = {
+        status: 'COMPLETED',
+        auditorRole: 'INDEPENDENT_AI_AUDITOR',
+        modelTelemetry: {
+          provider: 'NEBIUS_TOKEN_FACTORY',
+          modelId: auditOutcome.modelId,
+          latencyMs: auditOutcome.latencyMs,
+          promptTokens: auditOutcome.promptTokens,
+          completionTokens: auditOutcome.completionTokens,
+          estimatedCostUsd: auditOutcome.estimatedCostUsd,
+          schemaValid: auditOutcome.schemaValid,
+        },
+        findings: auditOutcome.data,
+      };
+    } else {
+      independentAudit = {
+        status: 'FALLBACK_DETERMINISTIC',
+        auditorRole: 'INDEPENDENT_AI_AUDITOR',
+        modelTelemetry: {
+          provider: 'NEBIUS_TOKEN_FACTORY',
+          modelId: auditOutcome.modelId,
+          latencyMs: auditOutcome.latencyMs,
+          promptTokens: auditOutcome.promptTokens,
+          completionTokens: auditOutcome.completionTokens,
+          estimatedCostUsd: auditOutcome.estimatedCostUsd,
+          schemaValid: auditOutcome.schemaValid,
+        },
+        findings: null,
+        notice: `Independent Nemotron auditor unavailable (${auditOutcome.error ?? 'fallback triggered'}). Primary Qwen brief and deterministic stress checks remain intact.`,
+      };
+    }
+  }
 
   // --- AGENT 8: IMPACT EVALUATOR ---
   const t8 = Date.now();
@@ -579,20 +669,48 @@ export async function runMultiAgentInvestigation(params: {
       stepNumber: 6,
       agent: 'Risk and Challenge Analyst',
       phase: 'Adversarial Risk & Challenge',
-      status: 'COMPLETED',
-      durationMs: riskDuration,
-      toolsInvoked: ['stress_test_assumptions', 'verify_historical_precedent'],
-      summary: synthesis.riskChallengeSummary,
-      structuredFindings: adversarialChallenges.slice(0, 3).map(
-        (c) => `[${c.targetOpportunityId}] Risk: ${c.challenge} Mitigation: ${c.mitigation}`
-      ),
+      status: independentAudit.status === 'FALLBACK_DETERMINISTIC' ? 'FALLBACK_DETERMINISTIC' : 'COMPLETED',
+      durationMs:
+        independentAudit.status === 'COMPLETED' ? independentAudit.modelTelemetry.latencyMs : riskDuration,
+      toolsInvoked:
+        independentAudit.status === 'COMPLETED'
+          ? [
+              `nebius_token_factory:${independentAudit.modelTelemetry.modelId}`,
+              'zod:IndependentAuditSchema',
+              'stress_test_assumptions',
+            ]
+          : ['stress_test_assumptions', 'verify_historical_precedent'],
+      summary:
+        independentAudit.status === 'COMPLETED' && independentAudit.findings
+          ? independentAudit.findings.executiveSummary
+          : synthesis.riskChallengeSummary,
+      structuredFindings:
+        independentAudit.status === 'COMPLETED' && independentAudit.findings
+          ? [
+              `Independent Audit Verdict: ${independentAudit.findings.auditVerdict.replace(/_/g, ' ')} (${independentAudit.findings.overallConfidencePct}% evidence confidence)`,
+              `Root-Cause Challenge: ${independentAudit.findings.rootCauseChallenge}`,
+              `Evidence Checks: ${independentAudit.findings.evidenceAudit.filter((e) => e.status === 'VERIFIED').length}/${independentAudit.findings.evidenceAudit.length} verified · ${independentAudit.findings.unsupportedClaimsDetected.length} unsupported claim(s) flagged`,
+              `Missing Evidence Flagged: ${independentAudit.findings.missingEvidence[0] ?? 'None'}`,
+            ]
+          : adversarialChallenges.slice(0, 3).map(
+              (c) => `[${c.targetOpportunityId}] Risk: ${c.challenge} Mitigation: ${c.mitigation}`
+            ),
       citations: [
         {
           citationId: 'CIT-RISK-HIST',
           sourceType: 'KNOWLEDGE_BASE',
-          sourceRef: 'KB-HIST-001 / KB-OUT-001',
-          label: 'Munich & Zurich Precedent Stress Check',
-          exactValue: 'Downside-tested with 28% conservative haircut',
+          sourceRef:
+            independentAudit.status === 'COMPLETED'
+              ? `Nemotron Audit · ${independentAudit.modelTelemetry.modelId}`
+              : 'KB-HIST-001 / KB-OUT-001',
+          label:
+            independentAudit.status === 'COMPLETED'
+              ? 'Independent AI Evidence Audit & Stress Check'
+              : 'Munich & Zurich Precedent Stress Check',
+          exactValue:
+            independentAudit.status === 'COMPLETED' && independentAudit.findings
+              ? `${independentAudit.findings.overallConfidencePct}% confidence · ${independentAudit.findings.unsupportedClaimsDetected.length} unsupported claims`
+              : 'Downside-tested with 28% conservative haircut',
         },
       ],
       handoffTo: 'Decision Analyst',
@@ -668,6 +786,7 @@ export async function runMultiAgentInvestigation(params: {
     llmSynthesisMode,
     modelTelemetry,
     llmNotice,
+    independentAudit,
     executiveAnswer: {
       headline: synthesis.headline,
       whatHappened: synthesis.whatHappened,

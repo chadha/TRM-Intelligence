@@ -30,6 +30,21 @@ async function main() {
         `  Cost / Investigation:       ${arm.avgCostPerInvestigationUsd !== null ? `$${arm.avgCostPerInvestigationUsd.toFixed(6)}` : 'N/A'}`
       );
       console.log(`  Failure Rate:               ${arm.failureRatePct}%`);
+      if (arm.auditorModelId) {
+        console.log(`  Auditor Model:              ${arm.auditorModelId}`);
+        console.log(
+          `  Auditor Added Latency:      ${typeof arm.auditorAvgLatencyMs === 'number' ? `+${arm.auditorAvgLatencyMs}ms` : 'N/A'}`
+        );
+        console.log(
+          `  Auditor Added Cost:         ${typeof arm.auditorAvgCostUsd === 'number' ? `+$${arm.auditorAvgCostUsd.toFixed(6)}` : 'N/A'}`
+        );
+        console.log(
+          `  Auditor Schema Validity:    ${typeof arm.auditorSchemaValidityPct === 'number' ? `${arm.auditorSchemaValidityPct}%` : 'N/A'}`
+        );
+        console.log(
+          `  Unsupported Claim Catch:    ${typeof arm.unsupportedClaimCatchRatePct === 'number' ? `${arm.unsupportedClaimCatchRatePct}%` : 'N/A'}`
+        );
+      }
     }
   }
 }

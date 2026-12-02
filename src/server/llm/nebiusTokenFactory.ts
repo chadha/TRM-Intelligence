@@ -22,6 +22,44 @@ export const InvestigationSynthesisSchema = z.object({
 
 export type ValidatedInvestigationSynthesis = z.infer<typeof InvestigationSynthesisSchema>;
 
+/**
+ * Strict typed schema validating every independent AI audit payload (NVIDIA Nemotron).
+ * Enforces structured challenge findings, claim-level evidence checks, and opportunity critique.
+ */
+export const IndependentAuditSchema = z.object({
+  auditVerdict: z.enum(['SUPPORTED_WITH_CAVEATS', 'CHALLENGED_NEEDS_REVIEW', 'INSUFFICIENT_EVIDENCE']),
+  overallConfidencePct: z.number().min(0).max(100),
+  executiveSummary: z.string().min(15).max(1200),
+  rootCauseChallenge: z.string().min(15).max(1600),
+  evidenceAudit: z
+    .array(
+      z.object({
+        claim: z.string().min(6).max(600),
+        status: z.enum(['VERIFIED', 'PARTIALLY_SUPPORTED', 'UNSUPPORTED']),
+        sourceRef: z.string().max(160).nullable(),
+        note: z.string().min(6).max(700),
+      })
+    )
+    .min(1)
+    .max(10),
+  unsupportedClaimsDetected: z.array(z.string().min(4).max(600)).max(10),
+  missingEvidence: z.array(z.string().min(4).max(600)).min(1).max(8),
+  alternativeExplanations: z.array(z.string().min(4).max(600)).min(1).max(6),
+  opportunityChallenges: z
+    .array(
+      z.object({
+        opportunityId: z.string().regex(/^OPP-[A-Z]{3}-\d{3}$/),
+        verdict: z.enum(['SOUND', 'CHALLENGED', 'HIGH_RISK']),
+        challenge: z.string().min(8).max(800),
+      })
+    )
+    .min(1)
+    .max(6),
+  contradictionsAndGaps: z.array(z.string().min(4).max(600)).max(8),
+});
+
+export type ValidatedIndependentAudit = z.infer<typeof IndependentAuditSchema>;
+
 export interface ModelPricingRate {
   inputUsdPer1M: number;
   outputUsdPer1M: number;
@@ -93,6 +131,51 @@ export const PUBLISHED_MODEL_PRICING: Record<string, ModelPricingRate> = {
     outputUsdPer1M: 0.2,
     sourceLabel: 'Nebius Token Factory serverless ($0.05/1M in, $0.20/1M out)',
   },
+  'nvidia/Nemotron-3_5-Lightning': {
+    inputUsdPer1M: 0.06,
+    outputUsdPer1M: 0.24,
+    sourceLabel: 'Nebius Token Factory serverless ($0.06/1M in, $0.24/1M out)',
+  },
+  'nvidia/nemotron-3.5-lightning-30b-a3b': {
+    inputUsdPer1M: 0.06,
+    outputUsdPer1M: 0.24,
+    sourceLabel: 'Nebius Token Factory serverless ($0.06/1M in, $0.24/1M out)',
+  },
+  'nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B': {
+    inputUsdPer1M: 0.06,
+    outputUsdPer1M: 0.24,
+    sourceLabel: 'Nebius Token Factory serverless ($0.06/1M in, $0.24/1M out)',
+  },
+  'nvidia/Nemotron-3-Super-120B-A12B': {
+    inputUsdPer1M: 0.3,
+    outputUsdPer1M: 0.9,
+    sourceLabel: 'Nebius Token Factory serverless ($0.30/1M in, $0.90/1M out)',
+  },
+  'nvidia/nemotron-3-super-120b-a12b': {
+    inputUsdPer1M: 0.3,
+    outputUsdPer1M: 0.9,
+    sourceLabel: 'Nebius Token Factory serverless ($0.30/1M in, $0.90/1M out)',
+  },
+  'nvidia/NVIDIA-Nemotron-3-Super-120B-A12B': {
+    inputUsdPer1M: 0.3,
+    outputUsdPer1M: 0.9,
+    sourceLabel: 'Nebius Token Factory serverless ($0.30/1M in, $0.90/1M out)',
+  },
+  'nvidia/Nemotron-3-Ultra-550B-A55B': {
+    inputUsdPer1M: 1.0,
+    outputUsdPer1M: 3.0,
+    sourceLabel: 'Nebius Token Factory serverless ($1.00/1M in, $3.00/1M out)',
+  },
+  'nvidia/Llama-3_3-Nemotron-Super-49B-v1': {
+    inputUsdPer1M: 0.13,
+    outputUsdPer1M: 0.4,
+    sourceLabel: 'Nebius Token Factory serverless ($0.13/1M in, $0.40/1M out)',
+  },
+  'nvidia/Llama-3_3-Nemotron-Super-49B-v1_5': {
+    inputUsdPer1M: 0.13,
+    outputUsdPer1M: 0.4,
+    sourceLabel: 'Nebius Token Factory serverless ($0.13/1M in, $0.40/1M out)',
+  },
   'gemini-4-hydrogen': {
     inputUsdPer1M: 0.5,
     outputUsdPer1M: 3.0,
@@ -130,6 +213,17 @@ const PREFERRED_BASELINE_OPEN_MODELS = [
   'openai/gpt-oss-20b',
 ];
 
+const PREFERRED_AUDITOR_NEMOTRON_MODELS = [
+  'nvidia/Nemotron-3_5-Lightning',
+  'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B',
+  'nvidia/Nemotron-3-Super-120B-A12B',
+  'nvidia/NVIDIA-Nemotron-3-Super-120B-A12B',
+  'nvidia/nemotron-3-super-120b-a12b',
+  'nvidia/Llama-3_3-Nemotron-Super-49B-v1_5',
+  'nvidia/Llama-3_3-Nemotron-Super-49B-v1',
+];
+
 let cachedNebiusCatalog: { fetchedAt: number; modelIds: string[] } | null = null;
 
 export interface NebiusConfigStatus {
@@ -137,13 +231,15 @@ export interface NebiusConfigStatus {
   baseUrl: string;
   primaryModel: string;
   baselineModel: string;
+  auditorModel: string;
 }
 
 export function getNebiusConfig(): NebiusConfigStatus {
   const apiKey = process.env.NEBIUS_API_KEY?.trim() || '';
   const rawBaseUrl = (process.env.NEBIUS_BASE_URL?.trim() || 'https://api.tokenfactory.nebius.com/v1').replace(/\/+$/, '');
   const primaryModel = process.env.NEBIUS_MODEL?.trim() || 'Qwen/Qwen3-30B-A3B-Instruct-2507';
-  const baselineModel = process.env.NEBIUS_BASELINE_MODEL?.trim() || 'meta-llama/Llama-3.3-70B-Instruct';
+  const baselineModel = process.env.NEBIUS_BASELINE_MODEL?.trim() || 'openai/gpt-oss-120b';
+  const auditorModel = process.env.NEBIUS_AUDITOR_MODEL?.trim() || 'nvidia/Nemotron-3_5-Lightning';
 
   let safeBaseUrl = 'https://api.tokenfactory.nebius.com/v1';
   try {
@@ -160,6 +256,7 @@ export function getNebiusConfig(): NebiusConfigStatus {
     baseUrl: safeBaseUrl,
     primaryModel,
     baselineModel,
+    auditorModel,
   };
 }
 
@@ -201,17 +298,24 @@ export async function listAvailableNebiusModels(forceRefresh = false): Promise<s
 export async function resolveActiveNebiusModels(): Promise<{
   primaryModel: string;
   baselineModel: string | null;
+  auditorModel: string | null;
+  availableNemotronModels: string[];
   availableModels: string[];
   resolvedFromEnvSlug: boolean;
+  auditorResolvedFromExactSlug: boolean;
 }> {
   const cfg = getNebiusConfig();
   const available = await listAvailableNebiusModels();
+  const availableNemotronModels = available.filter((id) => /nvidia|nemotron/i.test(id));
   if (available.length === 0) {
     return {
       primaryModel: cfg.primaryModel,
       baselineModel: cfg.baselineModel !== cfg.primaryModel ? cfg.baselineModel : null,
+      auditorModel: cfg.auditorModel,
+      availableNemotronModels: [],
       availableModels: [],
       resolvedFromEnvSlug: true,
+      auditorResolvedFromExactSlug: true,
     };
   }
 
@@ -242,11 +346,27 @@ export async function resolveActiveNebiusModels(): Promise<{
     baselineModel = preferredBase ?? otherInstruct ?? null;
   }
 
+  let auditorModel: string | null = null;
+  let auditorResolvedFromExactSlug = false;
+  if (availSet.has(cfg.auditorModel)) {
+    auditorModel = cfg.auditorModel;
+    auditorResolvedFromExactSlug = true;
+  } else {
+    const preferredAud = PREFERRED_AUDITOR_NEMOTRON_MODELS.find((m) => availSet.has(m));
+    const nemotronChatFallback = availableNemotronModels.find(
+      (id) => !/embed|rerank|guard|safety|parse|ocr|vl\b|vision|reward/i.test(id)
+    );
+    auditorModel = preferredAud ?? nemotronChatFallback ?? null;
+  }
+
   return {
     primaryModel,
     baselineModel,
+    auditorModel,
+    availableNemotronModels,
     availableModels: available,
     resolvedFromEnvSlug,
+    auditorResolvedFromExactSlug,
   };
 }
 
@@ -490,6 +610,291 @@ export async function invokeNebiusOpenModel(params: {
       completionTokens: null,
       estimatedCostUsd: null,
       error: msg.includes('abort') ? `Nebius Token Factory exceeded ${timeoutMs / 1000}s SLA timeout` : msg,
+    };
+  }
+}
+
+export interface ProposedInvestigationForAudit {
+  headline: string;
+  whatHappened: string;
+  whyItHappened: string;
+  primaryPropertyId?: string;
+  identifiedRootCauses?: string[];
+  citedEvidenceRefs?: string[];
+  recommendedOpportunityIds?: string[];
+  rootCauseNarrative?: string;
+  riskChallengeSummary?: string;
+  decisionBriefSummary?: string;
+}
+
+export interface AuditCallOutcome {
+  provider: InferenceProviderMode;
+  modelId: string;
+  ok: boolean;
+  schemaValid: boolean;
+  data: ValidatedIndependentAudit | null;
+  latencyMs: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  estimatedCostUsd: number | null;
+  error?: string;
+}
+
+export function buildIndependentAuditPrompt(
+  groundedFacts: Record<string, unknown>,
+  proposedInvestigation: ProposedInvestigationForAudit
+): { systemPrompt: string; userPrompt: string } {
+  const systemPrompt =
+    'You are an independent, skeptical hospitality finance and audit reviewer (NVIDIA Nemotron) for TRM Intelligence. ' +
+    'Your job is to audit a proposed investigation written by another AI model (Qwen) against the authoritative deterministic Financial Intelligence Engine facts. ' +
+    'You MUST NOT rubber-stamp or blindly agree with the primary model. ' +
+    'You MUST NOT recalculate or invent new financial figures, and you MUST NOT approve any operational action—human managers hold sole approval authority. ' +
+    'Specifically: (1) challenge the proposed root cause, (2) verify whether every material claim and number in the proposed investigation is actually supported by the deterministic ledger/policy context, ' +
+    '(3) flag ANY claim, tax, rate, cause, or euro figure that does NOT appear in the deterministic context inside "unsupportedClaimsDetected" AND mark that claim "UNSUPPORTED" in "evidenceAudit", ' +
+    '(4) identify missing evidence and plausible alternative explanations, (5) stress-test each recommended opportunity, and (6) surface risks, contradictions, and confidence gaps. ' +
+    'Set auditVerdict to "CHALLENGED_NEEDS_REVIEW" whenever you detect ANY unsupported claim or material gap; use "INSUFFICIENT_EVIDENCE" if core claims lack ledger proof; use "SUPPORTED_WITH_CAVEATS" only when all material claims match the verified facts. ' +
+    'Keep every field concise and executive-ready (1-2 sharp sentences per text field, max 4 evidenceAudit items, max 3 missingEvidence items, max 2 alternativeExplanations). ' +
+    'Return ONLY a single valid JSON object matching the exact schema requested—no markdown prose outside JSON.';
+
+  const userPrompt = `Audit the proposed AI investigation below strictly against the Verified Deterministic Financial Context.
+Return a strict JSON object with these exact keys:
+- "auditVerdict": one of "SUPPORTED_WITH_CAVEATS" | "CHALLENGED_NEEDS_REVIEW" | "INSUFFICIENT_EVIDENCE"
+- "overallConfidencePct": number between 0 and 100 reflecting evidence sufficiency (lower it if unsupported claims or gaps exist)
+- "executiveSummary": string (1-2 crisp sentences summarizing your independent audit verdict for the General Manager)
+- "rootCauseChallenge": string (1-3 sentences challenging the proposed root cause, causality assumptions, or scope)
+- "evidenceAudit": array of 2-6 objects, each with:
+  - "claim": string (concise claim taken from the proposed investigation)
+  - "status": one of "VERIFIED" | "PARTIALLY_SUPPORTED" | "UNSUPPORTED"
+  - "sourceRef": string or null (exact ledger ref or policy ID from context if supported, or null if unsupported)
+  - "note": string (short explanation of why it is verified, partial, or unsupported)
+- "unsupportedClaimsDetected": array of strings (0-6 items; list EVERY claim, figure, tax, or assumption in the proposed investigation that is NOT backed by the deterministic context; use [] ONLY if every single claim is strictly verified)
+- "missingEvidence": array of 1-5 strings (specific operational or financial records not present in the context that the GM should verify before acting)
+- "alternativeExplanations": array of 1-4 strings (plausible competing or contributing causes not ruled out by the ledger snapshot)
+- "opportunityChallenges": array of 1-5 objects covering the recommended opportunities from context, each with:
+  - "opportunityId": exact ID matching /^OPP-[A-Z]{3}-\\d{3}$/ taken verbatim from topOpportunities
+  - "verdict": one of "SOUND" | "CHALLENGED" | "HIGH_RISK"
+  - "challenge": string (concise, concrete critique of execution risk, elasticity, or assumption fragility)
+- "contradictionsAndGaps": array of 0-5 strings (internal contradictions, omitted property/department nuances, or confidence gaps)
+
+Verified Deterministic Financial Context (Authoritative Source of Truth):
+${JSON.stringify(groundedFacts, null, 2)}
+
+Proposed Investigation by Primary Model (Subject Under Audit):
+${JSON.stringify(proposedInvestigation, null, 2)}`;
+
+  return { systemPrompt, userPrompt };
+}
+
+/**
+ * Invokes an NVIDIA Nemotron open model hosted on Nebius Token Factory as an independent AI auditor.
+ * Strictly read-only reviewer: never modifies deterministic math, never overwrites primary narrative,
+ * never approves actions. Applies timeout, retry on 429/503, response_format fallback, and strict Zod validation.
+ */
+export async function invokeNemotronIndependentAudit(params: {
+  groundedFacts: Record<string, unknown>;
+  proposedInvestigation: ProposedInvestigationForAudit;
+  modelId?: string;
+  timeoutMs?: number;
+}): Promise<AuditCallOutcome> {
+  const cfg = getNebiusConfig();
+  const timeoutMs = params.timeoutMs ?? 28_000;
+
+  if (!cfg.configured) {
+    return {
+      provider: 'NEBIUS_TOKEN_FACTORY',
+      modelId: params.modelId || cfg.auditorModel,
+      ok: false,
+      schemaValid: false,
+      data: null,
+      latencyMs: 0,
+      promptTokens: null,
+      completionTokens: null,
+      estimatedCostUsd: null,
+      error: 'NEBIUS_API_KEY is not configured in server environment.',
+    };
+  }
+
+  let modelId = params.modelId || '';
+  if (!modelId) {
+    const resolved = await resolveActiveNebiusModels();
+    if (!resolved.auditorModel) {
+      return {
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId: cfg.auditorModel,
+        ok: false,
+        schemaValid: false,
+        data: null,
+        latencyMs: 0,
+        promptTokens: null,
+        completionTokens: null,
+        estimatedCostUsd: null,
+        error: 'No NVIDIA Nemotron chat model found in live Nebius Token Factory /v1/models catalog.',
+      };
+    }
+    modelId = resolved.auditorModel;
+  }
+
+  const { systemPrompt, userPrompt } = buildIndependentAuditPrompt(
+    params.groundedFacts,
+    params.proposedInvestigation
+  );
+  const start = performance.now();
+
+  const executeHttpCall = async (
+    targetModel: string,
+    opts: { includeResponseFormat: boolean; includeThinkingToggle: boolean }
+  ) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const bodyPayload: Record<string, unknown> = {
+        model: targetModel,
+        temperature: 0.15,
+        max_tokens: 2600,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+      };
+      if (opts.includeResponseFormat) {
+        bodyPayload.response_format = { type: 'json_object' };
+      }
+      if (opts.includeThinkingToggle) {
+        bodyPayload.chat_template_kwargs = { enable_thinking: false };
+      }
+      return await fetch(`${cfg.baseUrl}/chat/completions`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${process.env.NEBIUS_API_KEY!.trim()}`,
+        },
+        body: JSON.stringify(bodyPayload),
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    let callOpts = { includeResponseFormat: true, includeThinkingToggle: true };
+    let response = await executeHttpCall(modelId, callOpts);
+    if (response.status === 400) {
+      const errPreview = await response.text().catch(() => '');
+      if (/chat_template_kwargs|enable_thinking|response_format|json_object|unsupported/i.test(errPreview)) {
+        callOpts = {
+          includeResponseFormat: !/response_format|json_object/i.test(errPreview),
+          includeThinkingToggle: !/chat_template_kwargs|enable_thinking/i.test(errPreview),
+        };
+        response = await executeHttpCall(modelId, callOpts);
+      } else {
+        const latencyMs = Math.max(1, Math.round(performance.now() - start));
+        return {
+          provider: 'NEBIUS_TOKEN_FACTORY',
+          modelId,
+          ok: false,
+          schemaValid: false,
+          data: null,
+          latencyMs,
+          promptTokens: null,
+          completionTokens: null,
+          estimatedCostUsd: null,
+          error: `Nebius Token Factory HTTP 400: ${errPreview.slice(0, 180)}`,
+        };
+      }
+    }
+    if (response.status === 429 || response.status === 503) {
+      await new Promise((r) => setTimeout(r, 1200));
+      response = await executeHttpCall(modelId, callOpts);
+    }
+
+    const latencyMs = Math.max(1, Math.round(performance.now() - start));
+
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => '');
+      return {
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId,
+        ok: false,
+        schemaValid: false,
+        data: null,
+        latencyMs,
+        promptTokens: null,
+        completionTokens: null,
+        estimatedCostUsd: null,
+        error: `Nebius Token Factory HTTP ${response.status}: ${errBody.slice(0, 180)}`,
+      };
+    }
+
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string | null; reasoning_content?: string | null } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    };
+
+    const rawContent = payload.choices?.[0]?.message?.content ?? '';
+    const promptTokens = typeof payload.usage?.prompt_tokens === 'number' ? payload.usage.prompt_tokens : null;
+    const completionTokens =
+      typeof payload.usage?.completion_tokens === 'number' ? payload.usage.completion_tokens : null;
+    const cost = estimateCostUsd(modelId, promptTokens, completionTokens);
+
+    try {
+      const jsonStr = extractJsonObject(rawContent);
+      const parsedJson = JSON.parse(jsonStr) as unknown;
+      const validated = IndependentAuditSchema.safeParse(parsedJson);
+      if (!validated.success) {
+        return {
+          provider: 'NEBIUS_TOKEN_FACTORY',
+          modelId,
+          ok: false,
+          schemaValid: false,
+          data: null,
+          latencyMs,
+          promptTokens,
+          completionTokens,
+          estimatedCostUsd: cost,
+          error: `Audit Zod schema mismatch: ${validated.error.issues[0]?.path.join('.')} ${validated.error.issues[0]?.message}`,
+        };
+      }
+
+      return {
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId,
+        ok: true,
+        schemaValid: true,
+        data: validated.data,
+        latencyMs,
+        promptTokens,
+        completionTokens,
+        estimatedCostUsd: cost,
+      };
+    } catch (parseErr) {
+      return {
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId,
+        ok: false,
+        schemaValid: false,
+        data: null,
+        latencyMs,
+        promptTokens,
+        completionTokens,
+        estimatedCostUsd: cost,
+        error: `Invalid audit JSON output: ${parseErr instanceof Error ? parseErr.message : 'parse error'}`,
+      };
+    }
+  } catch (err) {
+    const latencyMs = Math.max(1, Math.round(performance.now() - start));
+    const msg = err instanceof Error ? err.message : 'Network error calling Nemotron auditor on Nebius';
+    return {
+      provider: 'NEBIUS_TOKEN_FACTORY',
+      modelId,
+      ok: false,
+      schemaValid: false,
+      data: null,
+      latencyMs,
+      promptTokens: null,
+      completionTokens: null,
+      estimatedCostUsd: null,
+      error: msg.includes('abort') ? `Nemotron auditor exceeded ${timeoutMs / 1000}s SLA timeout` : msg,
     };
   }
 }

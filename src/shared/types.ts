@@ -327,6 +327,40 @@ export interface ModelInferenceTelemetry {
   schemaValid: boolean;
 }
 
+export interface IndependentAuditClaimCheck {
+  claim: string;
+  status: 'VERIFIED' | 'PARTIALLY_SUPPORTED' | 'UNSUPPORTED';
+  sourceRef: string | null;
+  note: string;
+}
+
+export interface IndependentAuditOpportunityChallenge {
+  opportunityId: string;
+  verdict: 'SOUND' | 'CHALLENGED' | 'HIGH_RISK';
+  challenge: string;
+}
+
+export interface IndependentAuditFindings {
+  auditVerdict: 'SUPPORTED_WITH_CAVEATS' | 'CHALLENGED_NEEDS_REVIEW' | 'INSUFFICIENT_EVIDENCE';
+  overallConfidencePct: number;
+  executiveSummary: string;
+  rootCauseChallenge: string;
+  evidenceAudit: IndependentAuditClaimCheck[];
+  unsupportedClaimsDetected: string[];
+  missingEvidence: string[];
+  alternativeExplanations: string[];
+  opportunityChallenges: IndependentAuditOpportunityChallenge[];
+  contradictionsAndGaps: string[];
+}
+
+export interface IndependentAuditReport {
+  status: 'COMPLETED' | 'FALLBACK_DETERMINISTIC' | 'UNAVAILABLE';
+  auditorRole: 'INDEPENDENT_AI_AUDITOR';
+  modelTelemetry: ModelInferenceTelemetry;
+  findings: IndependentAuditFindings | null;
+  notice?: string;
+}
+
 export interface InvestigationResult {
   investigationId: string;
   tenantId: TenantId;
@@ -339,6 +373,7 @@ export interface InvestigationResult {
   llmSynthesisMode: InferenceProviderMode;
   modelTelemetry: ModelInferenceTelemetry;
   llmNotice?: string;
+  independentAudit?: IndependentAuditReport;
   executiveAnswer: {
     headline: string;
     whatHappened: string;
@@ -387,6 +422,13 @@ export interface BenchmarkArmCaseResult {
   predictedPrimaryPropertyId?: string | null;
   predictedOpportunityIds?: string[];
   citedEvidenceRefs?: string[];
+  auditorExecuted?: boolean;
+  auditorSchemaValid?: boolean;
+  auditorLatencyMs?: number | null;
+  auditorCostUsd?: number | null;
+  auditorVerdict?: string | null;
+  unsupportedClaimCaught?: boolean | null;
+  substantiveChallengesCount?: number;
 }
 
 export interface BenchmarkArmSummary {
@@ -394,7 +436,7 @@ export interface BenchmarkArmSummary {
   label: string;
   provider: InferenceProviderMode;
   modelId: string;
-  role: 'PRIMARY_OPEN_MODEL' | 'BASELINE_CLOUD_MODEL' | 'BASELINE_DETERMINISTIC';
+  role: 'PRIMARY_OPEN_MODEL' | 'PRIMARY_PLUS_AUDITOR' | 'BASELINE_CLOUD_MODEL' | 'BASELINE_DETERMINISTIC';
   executionStatus: 'COMPLETED' | 'CREDENTIALS_REQUIRED' | 'PARTIAL_ERROR';
   statusNote: string;
   pricingReference: string;
@@ -409,6 +451,12 @@ export interface BenchmarkArmSummary {
   p95LatencyMs: number | null;
   avgCostPerInvestigationUsd: number | null;
   failureRatePct: number | null;
+  auditorModelId?: string | null;
+  auditorAvgLatencyMs?: number | null;
+  auditorAvgCostUsd?: number | null;
+  auditorSchemaValidityPct?: number | null;
+  auditorFailureRatePct?: number | null;
+  unsupportedClaimCatchRatePct?: number | null;
   caseResults: BenchmarkArmCaseResult[];
 }
 

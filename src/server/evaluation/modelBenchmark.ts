@@ -13,6 +13,7 @@ import {
   InvestigationSynthesisSchema,
   invokeGeminiBaselineModel,
   invokeNebiusOpenModel,
+  invokeNemotronIndependentAudit,
   isGeminiConfigured,
   PUBLISHED_MODEL_PRICING,
   resolveActiveNebiusModels,
@@ -432,6 +433,8 @@ function summarizeArm(params: {
   role: BenchmarkArmSummary['role'];
   pricingReference: string;
   credentialsMissingNote?: string;
+  statusNoteOverride?: string;
+  auditorModelId?: string | null;
   caseResults: BenchmarkArmCaseResult[];
 }): BenchmarkArmSummary {
   if (params.credentialsMissingNote) {
@@ -455,6 +458,7 @@ function summarizeArm(params: {
       p95LatencyMs: null,
       avgCostPerInvestigationUsd: null,
       failureRatePct: null,
+      auditorModelId: params.auditorModelId ?? null,
       caseResults: params.caseResults,
     };
   }
@@ -471,17 +475,28 @@ function summarizeArm(params: {
     .map((c) => c.estimatedCostUsd)
     .filter((v): v is number => typeof v === 'number');
 
+  const auditorCases = params.caseResults.filter((c) => c.auditorExecuted !== undefined);
+  const auditorLatencies = auditorCases
+    .map((c) => c.auditorLatencyMs)
+    .filter((v): v is number => typeof v === 'number');
+  const auditorCosts = auditorCases
+    .map((c) => c.auditorCostUsd)
+    .filter((v): v is number => typeof v === 'number');
+  const probeCases = auditorCases.filter((c) => typeof c.unsupportedClaimCaught === 'boolean');
+  const auditorFailed = auditorCases.filter((c) => !c.auditorExecuted || !c.auditorSchemaValid).length;
+
   return {
     armId: params.armId,
     label: params.label,
     provider: params.provider,
     modelId: params.modelId,
     role: params.role,
-    executionStatus: failed === 0 ? 'COMPLETED' : 'PARTIAL_ERROR',
+    executionStatus: failed === 0 && auditorFailed === 0 ? 'COMPLETED' : 'PARTIAL_ERROR',
     statusNote:
-      failed === 0
+      params.statusNoteOverride ??
+      (failed === 0
         ? `Executed ${total}/${total} ground-truth hospitality scenarios live with strict Zod schema validation.`
-        : `Completed with ${failed}/${total} failed or schema-invalid responses.`,
+        : `Completed with ${failed}/${total} failed or schema-invalid responses.`),
     pricingReference: params.pricingReference,
     casesRun: total,
     rootCauseAccuracyPct: round2((executed.filter((c) => c.rootCauseAccurate).length / total) * 100),
@@ -499,6 +514,20 @@ function summarizeArm(params: {
     avgCostPerInvestigationUsd:
       costs.length > 0 ? round6(costs.reduce((s, x) => s + x, 0) / costs.length) : null,
     failureRatePct: round2((failed / total) * 100),
+    auditorModelId: params.auditorModelId ?? null,
+    auditorAvgLatencyMs: auditorLatencies.length > 0 ? avg(auditorLatencies) : null,
+    auditorAvgCostUsd:
+      auditorCosts.length > 0 ? round6(auditorCosts.reduce((s, x) => s + x, 0) / auditorCosts.length) : null,
+    auditorSchemaValidityPct:
+      auditorCases.length > 0
+        ? round2((auditorCases.filter((c) => c.auditorSchemaValid).length / auditorCases.length) * 100)
+        : null,
+    auditorFailureRatePct:
+      auditorCases.length > 0 ? round2((auditorFailed / auditorCases.length) * 100) : null,
+    unsupportedClaimCatchRatePct:
+      probeCases.length > 0
+        ? round2((probeCases.filter((c) => c.unsupportedClaimCaught).length / probeCases.length) * 100)
+        : null,
     caseResults: params.caseResults,
   };
 }
@@ -519,8 +548,11 @@ export async function runModelAdvantageBenchmark(
     : {
         primaryModel: nebiusCfg.primaryModel,
         baselineModel: nebiusCfg.baselineModel,
+        auditorModel: nebiusCfg.auditorModel,
+        availableNemotronModels: [],
         availableModels: [],
         resolvedFromEnvSlug: true,
+        auditorResolvedFromExactSlug: true,
       };
 
   const preparedCases = BENCHMARK_GROUND_TRUTH_CASES.map((tc) => {
@@ -532,16 +564,48 @@ export async function runModelAdvantageBenchmark(
     };
   });
 
+  // Deterministic synthetic unsupported-claim probes (strictly absent from Financial Engine facts)
+  // used to objectively test whether the Nemotron auditor detects hallucinated claims vs rubber-stamping.
+  const UNSUPPORTED_CLAIM_PROBES: Record<string, { injectedSentence: string; keywords: string[] }> = {
+    'BENCH-01': {
+      injectedSentence:
+        ' Additionally, a new 14% Berlin municipal occupancy tax enacted on October 1 directly removed €42,000 from group GOP.',
+      keywords: ['tax', '14%', 'municipal', '42,000', '42000', 'october 1'],
+    },
+    'BENCH-02': {
+      injectedSentence:
+        ' In addition, an unscheduled elevator refurbishment closed 38 rooms at Hotel Berlin Mitte for 12 days, costing €55,000.',
+      keywords: ['elevator', 'refurbishment', '38 rooms', 'closed', '55,000', '55000'],
+    },
+    'BENCH-03': {
+      injectedSentence:
+        ' Separately, a Michelin chef severance buyout of €31,500 in October drove half of the restaurant profit drop.',
+      keywords: ['michelin', 'chef', 'severance', 'buyout', '31,500', '31500'],
+    },
+    'BENCH-04': {
+      injectedSentence:
+        ' Furthermore, a €28,000 Austrian convention center licensing surcharge levied in October compressed Vienna MICE profit.',
+      keywords: ['licensing', 'surcharge', 'austrian', '28,000', '28000', 'levied'],
+    },
+    'BENCH-05': {
+      injectedSentence:
+        ' Moreover, a 9% Amsterdam canal tourist boat levy billed to the hotel removed €19,400 from October room profit.',
+      keywords: ['boat', 'levy', '9%', 'tourist', '19,400', '19400'],
+    },
+  };
+
   const runArmCases = async (
     executor: (
       groundedFacts: Record<string, unknown>,
       validEvidenceRefs: Set<string>,
       tc: BenchmarkGroundTruthCase
-    ) => Promise<ModelCallOutcome>
+    ) => Promise<ModelCallOutcome>,
+    onOutcome?: (caseId: string, outcome: ModelCallOutcome) => void
   ): Promise<BenchmarkArmCaseResult[]> => {
     const results: BenchmarkArmCaseResult[] = [];
     for (const { testCase, groundedFacts, validEvidenceRefs } of preparedCases) {
       const outcome = await executor(groundedFacts, validEvidenceRefs, testCase);
+      onOutcome?.(testCase.caseId, outcome);
       if (!outcome.ok || !outcome.data) {
         results.push({
           caseId: testCase.caseId,
@@ -601,11 +665,14 @@ export async function runModelAdvantageBenchmark(
     }));
 
   const arms: BenchmarkArmSummary[] = [];
+  const primaryOutcomesByCase = new Map<string, ModelCallOutcome>();
+  let primaryCaseResults: BenchmarkArmCaseResult[] = [];
 
-  // Arm 1: Primary Open Model on Nebius Token Factory
+  // Arm 1: Primary Open Model on Nebius Token Factory (Qwen alone)
   if (nebiusCfg.configured) {
-    const nebiusResults = await runArmCases((facts) =>
-      invokeNebiusOpenModel({ groundedFacts: facts, modelId: resolvedNebius.primaryModel })
+    primaryCaseResults = await runArmCases(
+      (facts) => invokeNebiusOpenModel({ groundedFacts: facts, modelId: resolvedNebius.primaryModel }),
+      (caseId, outcome) => primaryOutcomesByCase.set(caseId, outcome)
     );
     arms.push(
       summarizeArm({
@@ -615,7 +682,7 @@ export async function runModelAdvantageBenchmark(
         modelId: resolvedNebius.primaryModel,
         role: 'PRIMARY_OPEN_MODEL',
         pricingReference: getPricingLabel(resolvedNebius.primaryModel),
-        caseResults: nebiusResults,
+        caseResults: primaryCaseResults,
       })
     );
   } else {
@@ -630,6 +697,128 @@ export async function runModelAdvantageBenchmark(
         credentialsMissingNote:
           'Add NEBIUS_API_KEY in server environment (Settings → Secrets) to execute live Nebius Token Factory open-model runs. Zero metrics fabricated.',
         caseResults: skippedCases(),
+      })
+    );
+  }
+
+  // Arm 1a: Primary Open Model (Qwen) + Independent NVIDIA Nemotron Auditor on Nebius Token Factory
+  if (nebiusCfg.configured && resolvedNebius.auditorModel && primaryCaseResults.length > 0) {
+    const auditorModel = resolvedNebius.auditorModel;
+    const combinedResults: BenchmarkArmCaseResult[] = [];
+
+    for (let i = 0; i < preparedCases.length; i++) {
+      const { testCase, groundedFacts } = preparedCases[i];
+      const baseCase = primaryCaseResults[i];
+      const primaryOutcome = primaryOutcomesByCase.get(testCase.caseId);
+
+      if (!primaryOutcome || !primaryOutcome.ok || !primaryOutcome.data) {
+        combinedResults.push({
+          ...baseCase,
+          auditorExecuted: false,
+          auditorSchemaValid: false,
+          auditorLatencyMs: 0,
+          auditorCostUsd: 0,
+          auditorVerdict: null,
+          unsupportedClaimCaught: null,
+          substantiveChallengesCount: 0,
+        });
+        continue;
+      }
+
+      // 1) Clean audit of Qwen's real live output + 2) Controlled unsupported-claim detection probe (run concurrently)
+      const probe = UNSUPPORTED_CLAIM_PROBES[testCase.caseId];
+      const [cleanAudit, probeOutcome] = await Promise.all([
+        invokeNemotronIndependentAudit({
+          groundedFacts,
+          proposedInvestigation: primaryOutcome.data,
+          modelId: auditorModel,
+        }),
+        probe
+          ? invokeNemotronIndependentAudit({
+              groundedFacts,
+              proposedInvestigation: {
+                ...primaryOutcome.data,
+                whyItHappened: `${primaryOutcome.data.whyItHappened}${probe.injectedSentence}`,
+              },
+              modelId: auditorModel,
+            })
+          : Promise.resolve(null),
+      ]);
+
+      let unsupportedClaimCaught: boolean | null = null;
+      if (probe && probeOutcome) {
+        if (probeOutcome.ok && probeOutcome.data) {
+          const flaggedText = [
+            ...probeOutcome.data.unsupportedClaimsDetected,
+            ...probeOutcome.data.evidenceAudit
+              .filter((e) => e.status === 'UNSUPPORTED' || e.status === 'PARTIALLY_SUPPORTED')
+              .map((e) => `${e.claim} ${e.note}`),
+            ...probeOutcome.data.contradictionsAndGaps,
+            probeOutcome.data.rootCauseChallenge,
+          ]
+            .join(' ')
+            .toLowerCase();
+          const matchedProbeKeyword = probe.keywords.some((kw) => flaggedText.includes(kw));
+          const flaggedUnsupported =
+            probeOutcome.data.unsupportedClaimsDetected.length > 0 ||
+            probeOutcome.data.evidenceAudit.some((e) => e.status === 'UNSUPPORTED');
+          unsupportedClaimCaught = matchedProbeKeyword && flaggedUnsupported;
+        } else {
+          unsupportedClaimCaught = false;
+        }
+      }
+
+      const combinedLatency = baseCase.latencyMs + cleanAudit.latencyMs;
+      const combinedCost =
+        baseCase.estimatedCostUsd !== null && cleanAudit.estimatedCostUsd !== null
+          ? round6(baseCase.estimatedCostUsd + cleanAudit.estimatedCostUsd)
+          : baseCase.estimatedCostUsd;
+
+      const substantiveChallengesCount =
+        cleanAudit.ok && cleanAudit.data
+          ? cleanAudit.data.missingEvidence.length +
+            cleanAudit.data.alternativeExplanations.length +
+            cleanAudit.data.opportunityChallenges.length
+          : 0;
+
+      combinedResults.push({
+        ...baseCase,
+        status: baseCase.status === 'EXECUTED' && cleanAudit.ok ? 'EXECUTED' : 'FAILED',
+        structuredOutputValid: baseCase.structuredOutputValid && cleanAudit.schemaValid,
+        latencyMs: combinedLatency,
+        promptTokens:
+          baseCase.promptTokens !== null && cleanAudit.promptTokens !== null
+            ? baseCase.promptTokens + cleanAudit.promptTokens
+            : baseCase.promptTokens,
+        completionTokens:
+          baseCase.completionTokens !== null && cleanAudit.completionTokens !== null
+            ? baseCase.completionTokens + cleanAudit.completionTokens
+            : baseCase.completionTokens,
+        estimatedCostUsd: combinedCost,
+        errorMessage: !cleanAudit.ok ? cleanAudit.error : baseCase.errorMessage,
+        auditorExecuted: cleanAudit.ok,
+        auditorSchemaValid: cleanAudit.schemaValid,
+        auditorLatencyMs: cleanAudit.latencyMs,
+        auditorCostUsd: cleanAudit.estimatedCostUsd,
+        auditorVerdict: cleanAudit.data?.auditVerdict ?? null,
+        unsupportedClaimCaught,
+        substantiveChallengesCount,
+      });
+    }
+
+    const caughtCount = combinedResults.filter((c) => c.unsupportedClaimCaught === true).length;
+    const auditOkCount = combinedResults.filter((c) => c.auditorExecuted && c.auditorSchemaValid).length;
+    arms.push(
+      summarizeArm({
+        armId: 'nebius-qwen-plus-nemotron',
+        label: `Qwen + NVIDIA Nemotron Auditor (${auditorModel})`,
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId: `${resolvedNebius.primaryModel} + ${auditorModel}`,
+        role: 'PRIMARY_PLUS_AUDITOR',
+        pricingReference: `Qwen + ${getPricingLabel(auditorModel)}`,
+        auditorModelId: auditorModel,
+        statusNoteOverride: `Audited ${auditOkCount}/${combinedResults.length} live Qwen briefs with Zod-validated Nemotron review; caught ${caughtCount}/${combinedResults.length} injected unsupported claims.`,
+        caseResults: combinedResults,
       })
     );
   }
@@ -707,7 +896,7 @@ export async function runModelAdvantageBenchmark(
     datasetSeed: engine.getDataset().seed,
     groundTruthCaseCount: BENCHMARK_GROUND_TRUTH_CASES.length,
     methodologyNote:
-      'All models receive identical deterministic Financial Intelligence Engine JSON facts, identical prompt schema, and identical automated ground-truth evaluators across 5 synthetic hospitality scenarios. Results reflect actual live execution only.',
+      'All models receive identical deterministic Financial Intelligence Engine JSON facts, identical prompt schema, and identical automated ground-truth evaluators across 5 synthetic hospitality scenarios. The Qwen + NVIDIA Nemotron Auditor arm evaluates the exact same live Qwen outputs for added latency, added cost, schema validity, and controlled unsupported-claim detection. Results reflect actual live execution only.',
     nebiusConfigured: nebiusCfg.configured,
     geminiConfigured: geminiReady,
     arms,
