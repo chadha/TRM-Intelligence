@@ -8,7 +8,7 @@ TRM Intelligence is engineered for enterprise hospitality finance where hallucin
 
 - **Clear Disclosure:** All financial ledgers, departmental P&Ls, OTA channel breakdowns, F&B outlet margins, and historical recovery pilots represent a **deterministic synthetic hotel portfolio** (**Aurelia Hospitality Group**, 5 European properties, 13 months `2025-10`–`2026-10`, seed `20261001`).
 - **Always-Visible UI Notice:** A persistent disclosure banner at the top of the application explicitly labels the dataset as synthetic (`Synthetic Demo Dataset · Seed 20261001`) so no stakeholder mistakes demonstration figures for audited production books.
-- **Clear Separation of Forecast and Observation:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 verified realized`) and **Observed Post-Close Financial Variance** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
+- **Clear Separation of Forecast and Observation:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 observed post-close amount recorded`) and **Observed Post-Close Financial Variance** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
 
 ---
 
