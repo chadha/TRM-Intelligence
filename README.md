@@ -49,6 +49,7 @@ TRM Intelligence is an enterprise decision-support SaaS platform built for hotel
 
 ## Documentation Index
 
+- `GLOSSARY.md` — Plain-language meanings of the business abbreviations
 - `ARCHITECTURE.md` — System design, runtime stack trade-offs, and layer separation
 - `PRODUCT_SPEC.md` — Personas, workflows, and functional requirements
 - `DOMAIN_MODEL.md` — Canonical hospitality entities and relationships
