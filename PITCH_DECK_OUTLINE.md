@@ -16,7 +16,7 @@
 ### Slide 2 · The Business Problem (30s) — *Criteria: Problem & Company Potential (20%)*
 - **The Pain:** A typical 5-to-50 property hotel group runs Rooms (PMS), Restaurants & Bars (POS), OTAs (Channel Manager), Events (MICE), Spa, and Payroll in separate silos.
 - **The Consequence:** General Managers optimize occupancy and RevPAR—while OTA commission accelerators, F&B kitchen waste, agency overtime, and unpriced MICE utilities silently erode **GOPPAR** (Gross Operating Profit per Available Room).
-- **Status Quo Failure:** Month-end variance reviews take 5–10 days of manual Excel consolidation, arrive too late to fix mid-quarter margin leaks, and rarely verify whether past fixes actually paid off.
+- **Status Quo Failure:** Month-end variance reviews can require manual Excel consolidation across departments. The time-to-diagnosis and willingness to pay are customer-discovery hypotheses that TRM Intelligence will validate through hotel-group pilots.
 
 ---
 
