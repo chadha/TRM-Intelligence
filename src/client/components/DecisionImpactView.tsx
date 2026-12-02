@@ -152,8 +152,8 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-medium text-[var(--text-muted)]">
                 <th className="text-left py-2.5 px-5">Initiative</th>
                 <th className="text-left py-2.5 px-3">Governance Status</th>
-                <th className="text-right py-2.5 px-3">Forecast (€)</th>
-                <th className="text-right py-2.5 px-3">Observed (€)</th>
+                <th className="text-right py-2.5 px-3">Forecast (€ · Basis)</th>
+                <th className="text-right py-2.5 px-3">Observed (€ · Basis)</th>
                 <th className="text-right py-2.5 px-3">Variance</th>
                 <th className="text-left py-2.5 px-3">Measurement Basis</th>
                 <th className="text-right py-2.5 px-5">Lifecycle Action</th>
@@ -162,11 +162,18 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {opportunities.map((opp) => {
                 const imp = opp.impactMeasurement;
+                const monthsMatch = imp.measurementWindow?.match(/(\d+)\s+closed\s+months?/i);
+                const unitBasisLabel = imp.hasObservedPostImplementationData
+                  ? monthsMatch
+                    ? `cumulative · ${monthsMatch[1]} months`
+                    : imp.measurementWindow ?? 'cumulative'
+                  : 'per month';
                 return (
                   <tr key={opp.opportunityId} className="align-top hover:bg-[var(--bg-hover)] transition-colors">
                     <td className="py-3.5 px-5 max-w-xs">
                       <div className="text-xs font-mono text-[var(--text-muted)]">
-                        {opp.opportunityId} · {opp.propertyName}
+                        <span className="text-[var(--accent-text)] font-medium">{opp.opportunityId}</span> ·{' '}
+                        {opp.propertyName}
                       </div>
                       <div className="font-medium text-[var(--text-primary)] mt-0.5">{opp.title}</div>
                       {opp.approvedBy && (
@@ -182,7 +189,7 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
                       )}
                       {opp.status === 'APPROVED' && <span className="text-[var(--signal-gain)]">Approved</span>}
                       {opp.status === 'IN_PROGRESS' && <span className="text-[var(--signal-warn)]">In Progress</span>}
-                      {opp.status === 'IMPLEMENTED' && <span className="text-[var(--accent-brass)]">Implemented</span>}
+                      {opp.status === 'IMPLEMENTED' && <span className="text-[var(--accent-text)]">Implemented</span>}
                       {opp.status === 'PROPOSED' && (
                         <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
                           <Clock className="w-3.5 h-3.5" />
@@ -195,15 +202,22 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
                       )}
                     </td>
                     <td className="py-3.5 px-3 text-right font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
-                      {formatEur(imp.forecastCumulativeEur)}
+                      <div>{formatEur(imp.forecastCumulativeEur)}</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">{unitBasisLabel}</div>
                     </td>
                     <td className="py-3.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                       {imp.hasObservedPostImplementationData && imp.observedCumulativeEur !== null ? (
-                        <span className="font-semibold text-[var(--signal-gain)]">
-                          {formatEur(imp.observedCumulativeEur)}
-                        </span>
+                        <div>
+                          <div className="font-semibold text-[var(--signal-gain)]">
+                            {formatEur(imp.observedCumulativeEur)}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)]">{unitBasisLabel}</div>
+                        </div>
                       ) : (
-                        <span className="text-[var(--text-muted)]">€0 (Pending)</span>
+                        <div>
+                          <div className="text-[var(--text-muted)]">€0 (Pending)</div>
+                          <div className="text-[11px] text-[var(--text-muted)]">post-close required</div>
+                        </div>
                       )}
                     </td>
                     <td className="py-3.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -232,7 +246,7 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
                             onClick={() =>
                               onUpdateStatus(opp.opportunityId, 'IN_PROGRESS', 'Implementation launched by property GM.')
                             }
-                            className="text-xs font-medium text-[var(--accent-brass)] hover:underline cursor-pointer"
+                            className="text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                           >
                             Start Implementation
                           </button>
@@ -246,7 +260,7 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
                                 'Operational changes live across PMS/POS.'
                               )
                             }
-                            className="text-xs font-medium text-[var(--accent-brass)] hover:underline cursor-pointer"
+                            className="text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                           >
                             Mark Implemented
                           </button>
@@ -284,7 +298,7 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22, ease: SILK_EASE }}
             className="hotel-surface p-5 space-y-4"
-            style={{ borderColor: 'var(--accent-brass)' }}
+            style={{ borderColor: 'var(--accent-gold)' }}
           >
             <div className="flex items-center justify-between">
               <div>
@@ -383,7 +397,9 @@ export const DecisionImpactView: React.FC<DecisionImpactViewProps> = ({
                   <td className="py-2.5 px-3 text-[var(--text-primary)] whitespace-nowrap">
                     {log.actor} · <span className="text-[var(--text-muted)]">{log.role}</span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-[var(--accent-brass)] whitespace-nowrap">{log.action}</td>
+                  <td className="py-2.5 px-3 font-mono font-medium text-[var(--accent-text)] whitespace-nowrap">
+                    {log.action}
+                  </td>
                   <td className="py-2.5 px-3 font-mono text-[var(--text-secondary)] whitespace-nowrap">
                     {log.entityId}
                   </td>

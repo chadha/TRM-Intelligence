@@ -95,7 +95,7 @@ export const KNOWLEDGE_DOCUMENTS: KnowledgeDocument[] = [
     factType: 'MANAGEMENT_DECISION',
     sourceRef: 'DEC-2026-07-MUC-001',
     content:
-      'Approved by Finance Director and Munich GM for go-live August 1, 2026. Forecast monthly GOP recovery: €18,000/month. Observed ledger outcomes across Aug–Oct 2026 verified sustained commission savings without occupancy loss.',
+      'Approved by Finance Director and Munich GM for go-live August 1, 2026. Forecast monthly GOP recovery: €11,500/month (€34,500 over 3 months). Observed ledger outcomes across Aug–Oct 2026 verified €34,614.43 in sustained commission savings without occupancy loss.',
   },
   {
     docId: 'KB-OUT-001',

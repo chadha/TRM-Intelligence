@@ -480,7 +480,7 @@ export class DecisionGovernanceStore {
         role: 'General Manager',
         action: 'OPPORTUNITY_APPROVED',
         entityId: 'OPP-MUC-001',
-        summary: 'Approved Munich Direct-Booking Corporate Rate Fencing (€18,000/mo forecast).',
+        summary: 'Approved Munich Direct-Booking Corporate Rate Fencing (€11,500/mo · €34,500 3-month forecast).',
       },
       {
         auditId: 'AUD-2026-08-002',

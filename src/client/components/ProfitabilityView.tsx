@@ -77,27 +77,18 @@ export const ProfitabilityView: React.FC<ProfitabilityViewProps> = ({
 
   const { kpis, departments, trend, channels, fbOutlets } = data;
 
-  const chartColors = isDark
-    ? {
-        grid: '#242933',
-        axis: '#999389',
-        gopMargin: '#D4AF6A',
-        labourRatio: '#F3EFE6',
-        distRatio: '#E36474',
-        tooltipBg: '#181C24',
-        tooltipBorder: '#373E4C',
-        tooltipText: '#F3EFE6',
-      }
-    : {
-        grid: '#EAE4D9',
-        axis: '#7A7266',
-        gopMargin: '#9C722E',
-        labourRatio: '#191714',
-        distRatio: '#9E2A3B',
-        tooltipBg: '#FFFFFF',
-        tooltipBorder: '#D2C9BA',
-        tooltipText: '#191714',
-      };
+  // Use CSS custom properties directly so charts stay synced with Heritage Ivory and Midnight Navy
+  void isDark;
+  const chartColors = {
+    grid: 'var(--chart-grid)',
+    axis: 'var(--chart-axis)',
+    gopMargin: 'var(--chart-bar-primary)',
+    labourRatio: 'var(--chart-line-ink)',
+    distRatio: 'var(--chart-line-alert)',
+    tooltipBg: 'var(--chart-tooltip-bg)',
+    tooltipBorder: 'var(--chart-tooltip-border)',
+    tooltipText: 'var(--text-primary)',
+  };
 
   const deptOptions = [
     { id: 'ALL', label: 'All Departments' },
@@ -249,13 +240,29 @@ export const ProfitabilityView: React.FC<ProfitabilityViewProps> = ({
           transition={{ duration: 0.28, delay: 0.08, ease: SILK_EASE }}
           className="xl:col-span-5 hotel-surface p-5"
         >
-          <div className="mb-4">
-            <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-              Cost &amp; Margin Ratio Trends (13 Months)
-            </h3>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              GOP Margin % vs. Labour Cost Ratio % vs. Room Distribution Ratio %
-            </p>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                Cost &amp; Margin Ratio Trends (13 Months)
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                GOP Margin % vs. Labour Cost Ratio % vs. Room Distribution Ratio %
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-secondary)]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-0.5 inline-block" style={{ backgroundColor: chartColors.gopMargin }} />
+                GOP Margin
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-0.5 inline-block" style={{ backgroundColor: chartColors.labourRatio }} />
+                Labour
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-0.5 inline-block" style={{ backgroundColor: chartColors.distRatio }} />
+                Dist.
+              </span>
+            </div>
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">

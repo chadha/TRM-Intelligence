@@ -125,19 +125,122 @@ export async function runMultiAgentInvestigation(params: {
   const totalGopShortfallEur = round2(Math.abs(Math.min(0, targetKpi.gop - priorScopeKpi.gop)));
 
   // Authoritative deterministic baseline narrative (used whenever LLM credentials are absent or fail schema validation)
+  const allActiveOpps = params.store
+    .getOpportunities(inferredPropertyId)
+    .filter((o) => o.status !== 'MEASURED' && o.status !== 'REJECTED');
+  const totalActiveMonthlyGopEur = round2(
+    allActiveOpps.reduce((s, o) => s + o.expectedMonthlyImpactEur, 0)
+  );
+  const berGopSwingEur = round2(Math.abs(berKpi.gop - berPrevKpi.gop));
+  const berDistDeltaEur = round2(Math.abs(berKpi.distributionCostTotal - berPrevKpi.distributionCostTotal));
+
   const deterministicNarrative: SynthesisNarrativePayload = {
     headline: inferredPropertyId
       ? `${scopeLabel} GOPPAR fell ${targetKpi.momDeltas?.gopParPct ?? 0}% MoM despite +${targetKpi.momDeltas?.occupancyPts ?? 0} pts occupancy growth`
       : `Group GOPPAR declined ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM despite +${groupKpi.momDeltas?.occupancyPts ?? 0} pts occupancy growth — led by ${worstProp.propertyName}`,
     whatHappened: inferredPropertyId
-      ? `In ${period}, ${scopeLabel} grew occupancy to ${targetKpi.occupancyPct}% (+${targetKpi.momDeltas?.occupancyPts ?? 0} pts MoM) and Total Revenue to €${targetKpi.totalRevenue.toLocaleString('en-US')} (+${targetKpi.momDeltas?.totalRevenuePct ?? 0}% MoM), yet GOP dropped to €${targetKpi.gop.toLocaleString('en-US')} (${targetKpi.momDeltas?.gopPct ?? 0}% MoM) and GOPPAR fell to €${targetKpi.gopPar}.`
-      : `In ${period}, Aurelia Group occupancy rose to ${groupKpi.occupancyPct}% (+${groupKpi.momDeltas?.occupancyPts ?? 0} pts MoM, +${groupKpi.yoyDeltas?.occupancyPts ?? 0} pts YoY) and Total Revenue reached €${groupKpi.totalRevenue.toLocaleString('en-US')} (+${groupKpi.momDeltas?.totalRevenuePct ?? 0}% MoM). However, Group GOP declined ${groupKpi.momDeltas?.gopPct ?? 0}% MoM to €${groupKpi.gop.toLocaleString('en-US')} (GOPPAR €${groupKpi.gopPar}, ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM), driven primarily by ${worstProp.propertyName} (€${worstProp.gopMomEur.toLocaleString('en-US')} MoM GOP swing).`,
-    whyItHappened: `Three verified cost and channel leakages eroded incremental revenue: (1) Hotel Berlin Mitte shifted 56% of room nights to high-commission OTAs (22.4% Booking.com / 20.8% Expedia), lifting distribution ratio to ${berKpi.distributionCostRatioPct}% (+${berKpi.momDeltas?.distributionRatioPts ?? 0} pts); (2) Berlin F&B margin collapsed to ${berFbDept?.departmentalMarginPct ?? 0}% due to 38.6% COGS (+14.8% supplier index, 5.6% kitchen waste) and ${berFbDept?.agencyTempHours ?? 640} agency temp hours; and (3) peak-occupancy housekeeping & Vienna MICE agency overtime inflated labour ratios above KB-POL-003 thresholds.`,
+      ? `In ${period}, ${scopeLabel} grew occupancy to ${targetKpi.occupancyPct}% (+${targetKpi.momDeltas?.occupancyPts ?? 0} pts MoM) and Total Revenue to €${targetKpi.totalRevenue.toLocaleString('en-US')} (+${targetKpi.momDeltas?.totalRevenuePct ?? 0}% MoM), yet GOP dropped €${totalGopShortfallEur.toLocaleString('en-US')} MoM to €${targetKpi.gop.toLocaleString('en-US')} (${targetKpi.momDeltas?.gopPct ?? 0}% MoM) and GOPPAR fell to €${targetKpi.gopPar}.`
+      : `In ${period}, Aurelia Group occupancy rose to ${groupKpi.occupancyPct}% (+${groupKpi.momDeltas?.occupancyPts ?? 0} pts MoM, +${groupKpi.yoyDeltas?.occupancyPts ?? 0} pts YoY) and Total Revenue reached €${groupKpi.totalRevenue.toLocaleString('en-US')} (+${groupKpi.momDeltas?.totalRevenuePct ?? 0}% MoM). However, Group GOP contracted by €${totalGopShortfallEur.toLocaleString('en-US')} (${groupKpi.momDeltas?.gopPct ?? 0}% MoM) to €${groupKpi.gop.toLocaleString('en-US')} (GOPPAR €${groupKpi.gopPar}, ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM), driven primarily by ${worstProp.propertyName} (€${worstProp.gopMomEur.toLocaleString('en-US')} MoM GOP swing).`,
+    whyItHappened: `Three verified cost and channel leakages eroded incremental revenue: (1) Hotel Berlin Mitte shifted 56% of room nights to high-commission OTAs (22.4% Booking.com / 20.8% Expedia), breaching the OTA commission cap policy and lifting distribution ratio to ${berKpi.distributionCostRatioPct}% (+${berKpi.momDeltas?.distributionRatioPts ?? 0} pts); (2) Berlin F&B margin collapsed to ${berFbDept?.departmentalMarginPct ?? 0}% due to 38.6% COGS (+14.8% supplier index, 5.6% kitchen waste) and ${berFbDept?.agencyTempHours ?? 640} agency temp hours, breaching the F&B COGS & waste policy; and (3) peak-occupancy housekeeping & Vienna MICE agency overtime inflated labour ratios above the agency labour cap policy.`,
     supervisorFraming: `Scoped investigation to ${scopeLabel} for ${period} with MoM (2026-09) and YoY (2025-10) benchmarks, activating all 7 specialist agents and ${ragDocs.length} policy/historical knowledge references.`,
-    rootCauseNarrative: `Cross-referencing GL ledgers, CRS channel commissions, and POS outlet waste logs isolates €${Math.abs(berKpi.gop - berPrevKpi.gop).toLocaleString('en-US')} MoM GOP erosion at Hotel Berlin Mitte alone, compounded by Vienna MICE agency staffing and Amsterdam discounted OTA promotions.`,
+    rootCauseNarrative: `Cross-referencing GL ledgers, CRS channel commissions, and POS outlet waste logs isolates €${berGopSwingEur.toLocaleString('en-US')} MoM GOP erosion at Hotel Berlin Mitte alone, compounded by Vienna MICE agency staffing and Amsterdam discounted OTA promotions.`,
     riskChallengeSummary: `Adversarial review stress-tested occupancy elasticity (-3.5 pts shoulder-night sensitivity), guest breakfast satisfaction during waste controls, and Q4 MICE contract lock-in lags. All top recommendations remain strongly GOP-positive under downside stress.`,
-    decisionBriefSummary: `Prioritized ${topOpps.length} executive actions totaling €${recoverableMonthlyGopEur.toLocaleString('en-US')}/month in estimated recoverable GOP. All actions remain gated behind General Manager approval before operational execution.`,
+    decisionBriefSummary: `Prioritized the top ${topOpps.length} of ${allActiveOpps.length} active executive actions totaling €${recoverableMonthlyGopEur.toLocaleString('en-US')}/month in estimated recoverable GOP. All actions remain gated behind General Manager approval before operational execution.`,
   };
+
+  // Build authoritative set of verified euro numbers from the deterministic engine for post-Zod verification
+  const verifiedEurValues: number[] = [
+    totalGopShortfallEur,
+    recoverableMonthlyGopEur,
+    totalActiveMonthlyGopEur,
+    berGopSwingEur,
+    berDistDeltaEur,
+    groupKpi.totalRevenue,
+    groupKpi.gop,
+    groupKpi.operatingProfit,
+    groupKpi.gopPar,
+    groupKpi.budgetGopPar,
+    groupKpi.revPar,
+    groupKpi.nRevPar,
+    groupKpi.tRevPar,
+    groupKpi.adr,
+    groupKpi.distributionCostTotal,
+    groupKpi.labourCostTotal,
+    targetKpi.totalRevenue,
+    targetKpi.gop,
+    targetKpi.operatingProfit,
+    targetKpi.gopPar,
+    targetKpi.budgetGopPar,
+    targetKpi.revPar,
+    targetKpi.nRevPar,
+    targetKpi.tRevPar,
+    targetKpi.adr,
+    targetKpi.distributionCostTotal,
+    targetKpi.labourCostTotal,
+    priorScopeKpi.gop,
+    priorScopeKpi.totalRevenue,
+    priorScopeKpi.gopPar,
+    berKpi.gop,
+    berKpi.gopPar,
+    berKpi.revPar,
+    berKpi.nRevPar,
+    berKpi.totalRevenue,
+    berKpi.distributionCostTotal,
+    berKpi.labourCostTotal,
+    berPrevKpi.gop,
+    berPrevKpi.gopPar,
+    berPrevKpi.revPar,
+    berPrevKpi.nRevPar,
+    berPrevKpi.distributionCostTotal,
+    Math.abs(worstProp.gopMomEur),
+    round2(berKpi.revPar - berKpi.nRevPar),
+    round2((bookingCh?.commissionCost ?? 0) + (expediaCh?.commissionCost ?? 0)),
+    12400, // Verified Vienna MICE off-hours HVAC energy spike in dataset
+    12300, // Verified Vienna MICE agency savings assumption
+    ...anomalies.flatMap((a) => [Math.abs(a.estimatedGopImpactEur), Math.abs(a.priorValue), Math.abs(a.currentValue)]),
+    ...depts.flatMap((d) => [Math.abs(d.revenue), Math.abs(d.departmentalProfit), Math.abs(d.momProfitDeltaEur), Math.abs(d.profitVsBudgetEur)]),
+    ...allActiveOpps.flatMap((o) => [o.expectedMonthlyImpactEur, o.expectedAnnualizedImpactEur]),
+  ].filter((n) => Number.isFinite(n));
+
+  const isVerifiedEurNumber = (parsedVal: number, isShorthand: boolean): boolean => {
+    const tol = isShorthand ? Math.max(150, parsedVal * 0.015) : Math.max(1.5, parsedVal * 0.0005);
+    return verifiedEurValues.some((v) => Math.abs(v - parsedVal) <= tol);
+  };
+
+  const reconcileNarrativeField = (text: string, fallbackText: string): string => {
+    const euroRegex = /€\s*([0-9][0-9,]*(?:\.[0-9]+)?)([kKmM])?/g;
+    let hasUnreconciledMismatch = false;
+    const reconciled = text.replace(euroRegex, (fullMatch, numStr: string, suffix?: string) => {
+      const rawNum = Number(numStr.replace(/,/g, ''));
+      if (!Number.isFinite(rawNum)) return fullMatch;
+      const multiplier = suffix?.toLowerCase() === 'k' ? 1_000 : suffix?.toLowerCase() === 'm' ? 1_000_000 : 1;
+      const val = rawNum * multiplier;
+      if (isVerifiedEurNumber(val, Boolean(suffix))) {
+        return fullMatch;
+      }
+      // If the LLM approximated one of the primary headline figures (e.g. €86,000 instead of €88,205), snap to exact engine value
+      const primaryAnchors = [totalGopShortfallEur, recoverableMonthlyGopEur, totalActiveMonthlyGopEur, berGopSwingEur];
+      const closeAnchor = primaryAnchors.find(
+        (anchor) => anchor > 1000 && Math.abs(val - anchor) / anchor <= 0.08
+      );
+      if (closeAnchor !== undefined) {
+        return `€${Math.round(closeAnchor).toLocaleString('en-US')}`;
+      }
+      hasUnreconciledMismatch = true;
+      return fullMatch;
+    });
+    return hasUnreconciledMismatch ? fallbackText : reconciled;
+  };
+
+  const reconcileSynthesis = (candidate: SynthesisNarrativePayload): SynthesisNarrativePayload => ({
+    headline: reconcileNarrativeField(candidate.headline, deterministicNarrative.headline),
+    whatHappened: reconcileNarrativeField(candidate.whatHappened, deterministicNarrative.whatHappened),
+    whyItHappened: reconcileNarrativeField(candidate.whyItHappened, deterministicNarrative.whyItHappened),
+    supervisorFraming: reconcileNarrativeField(candidate.supervisorFraming, deterministicNarrative.supervisorFraming),
+    rootCauseNarrative: reconcileNarrativeField(candidate.rootCauseNarrative, deterministicNarrative.rootCauseNarrative),
+    riskChallengeSummary: reconcileNarrativeField(candidate.riskChallengeSummary, deterministicNarrative.riskChallengeSummary),
+    decisionBriefSummary: reconcileNarrativeField(candidate.decisionBriefSummary, deterministicNarrative.decisionBriefSummary),
+  });
 
   let synthesis: SynthesisNarrativePayload = deterministicNarrative;
   let llmSynthesisMode: InferenceProviderMode = 'DETERMINISTIC_FALLBACK';
@@ -156,6 +259,17 @@ export async function runMultiAgentInvestigation(params: {
     question: params.question,
     scope: scopeLabel,
     period,
+    verifiedHeadlineNumbers: {
+      priorPeriodGopEur: priorScopeKpi.gop,
+      currentPeriodGopEur: targetKpi.gop,
+      totalGopShortfallEur,
+      berlinGopSwingEur: berGopSwingEur,
+      berlinDistributionCostIncreaseEur: berDistDeltaEur,
+      recoverableMonthlyGopEur,
+      recommendedActionCount: topOpps.length,
+      totalActiveActionCount: allActiveOpps.length,
+      totalActiveMonthlyGopEur,
+    },
     groupKpis: {
       occupancyPct: groupKpi.occupancyPct,
       occMomPts: groupKpi.momDeltas?.occupancyPts,
@@ -164,6 +278,7 @@ export async function runMultiAgentInvestigation(params: {
       gopEur: groupKpi.gop,
       gopMomPct: groupKpi.momDeltas?.gopPct,
       gopParEur: groupKpi.gopPar,
+      budgetGopParEur: groupKpi.budgetGopPar,
       gopParMomPct: groupKpi.momDeltas?.gopParPct,
       labourRatioPct: groupKpi.labourCostRatioPct,
       distributionRatioPct: groupKpi.distributionCostRatioPct,
@@ -205,7 +320,7 @@ export async function runMultiAgentInvestigation(params: {
   if (nebiusCfg.configured) {
     const nebiusOutcome = await invokeNebiusOpenModel({ groundedFacts });
     if (nebiusOutcome.ok && nebiusOutcome.data) {
-      synthesis = {
+      synthesis = reconcileSynthesis({
         headline: nebiusOutcome.data.headline,
         whatHappened: nebiusOutcome.data.whatHappened,
         whyItHappened: nebiusOutcome.data.whyItHappened,
@@ -213,7 +328,7 @@ export async function runMultiAgentInvestigation(params: {
         rootCauseNarrative: nebiusOutcome.data.rootCauseNarrative,
         riskChallengeSummary: nebiusOutcome.data.riskChallengeSummary,
         decisionBriefSummary: nebiusOutcome.data.decisionBriefSummary,
-      };
+      });
       llmSynthesisMode = 'NEBIUS_TOKEN_FACTORY';
       modelTelemetry = {
         provider: 'NEBIUS_TOKEN_FACTORY',
@@ -233,7 +348,7 @@ export async function runMultiAgentInvestigation(params: {
   if (llmSynthesisMode === 'DETERMINISTIC_FALLBACK' && isGeminiConfigured()) {
     const geminiOutcome = await invokeGeminiBaselineModel({ groundedFacts });
     if (geminiOutcome.ok && geminiOutcome.data) {
-      synthesis = {
+      synthesis = reconcileSynthesis({
         headline: geminiOutcome.data.headline,
         whatHappened: geminiOutcome.data.whatHappened,
         whyItHappened: geminiOutcome.data.whyItHappened,
@@ -241,7 +356,7 @@ export async function runMultiAgentInvestigation(params: {
         rootCauseNarrative: geminiOutcome.data.rootCauseNarrative,
         riskChallengeSummary: geminiOutcome.data.riskChallengeSummary,
         decisionBriefSummary: geminiOutcome.data.decisionBriefSummary,
-      };
+      });
       llmSynthesisMode = 'GEMINI_BASELINE';
       modelTelemetry = {
         provider: 'GEMINI_BASELINE',

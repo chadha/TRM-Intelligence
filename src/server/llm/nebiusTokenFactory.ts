@@ -294,23 +294,24 @@ export function buildGroundedInvestigationPrompt(groundedFacts: Record<string, u
   const systemPrompt =
     'You are the hospitality Total Revenue Management (TRM) reasoning and synthesis layer. ' +
     'You MUST rely exclusively on the verified deterministic financial figures supplied by the Financial Intelligence Engine. ' +
-    'NEVER invent, alter, or recalculate any monetary figure or percentage. ' +
-    'Always cite exact ledger refs (e.g. GL-BER-2026-10-ROOMS) and policy IDs (e.g. KB-POL-001) from context. ' +
+    'NEVER invent, alter, estimate, or recalculate any monetary figure or percentage—quote exact numbers from verifiedHeadlineNumbers, groupKpis, targetKpis, topAnomalies, and topOpportunities verbatim. ' +
+    'In prose fields (headline, whatHappened, whyItHappened, decisionBriefSummary), refer to policies by their human-readable names (e.g. "OTA commission cap policy", "F&B COGS & waste policy", "agency labour cap policy", "MICE operations standard") rather than raw internal codes. ' +
+    'In the citedEvidenceRefs array, always put the exact raw ledger refs (e.g. GL-BER-2026-10-ROOMS) and policy IDs (e.g. KB-POL-001) verbatim from context. ' +
     'Return ONLY a single valid JSON object matching the exact schema requested—no markdown prose outside JSON.';
 
   const userPrompt = `Analyze the General Manager's question using ONLY the verified ledger, anomaly, opportunity, and policy context below.
 Return a strict JSON object with these exact keys:
 - "headline": string (1 crisp executive sentence citing exact direction of occupancy vs GOPPAR)
-- "whatHappened": string (1-3 sentences citing exact verified absolute KPIs and MoM deltas from targetKpis/groupKpis/departments, e.g. Occupancy %, GOPPAR €, NRevPAR €, Margin %)
-- "whyItHappened": string (1-3 sentences identifying the verified root causes and exact evidence/policy references)
+- "whatHappened": string (1-3 sentences citing exact verified absolute KPIs and MoM deltas from verifiedHeadlineNumbers/targetKpis/groupKpis/departments—if citing monthly GOP contraction or recovery, use exact verifiedHeadlineNumbers.totalGopShortfallEur and verifiedHeadlineNumbers.recoverableMonthlyGopEur verbatim, never approximate)
+- "whyItHappened": string (1-3 sentences identifying the verified root causes using plain-English policy names and exact ledger figures)
 - "primaryPropertyId": one of "PROP-BER" | "PROP-MUC" | "PROP-ZRH" | "PROP-VIE" | "PROP-AMS"
 - "identifiedRootCauses": array of 1-5 concise strings summarizing each verified root cause
 - "citedEvidenceRefs": array of 1-8 exact ref/id strings taken verbatim from topAnomalies[].ref and policyCitations[].id
 - "recommendedOpportunityIds": array of ONLY the opportunityId strings from topOpportunities that directly address the user's specific question (e.g. if the question asks specifically about F&B margin, include only the F&B opportunity ID)
 - "supervisorFraming": string (1-2 sentences on scope & policies retrieved)
-- "rootCauseNarrative": string (1-2 sentences synthesizing cross-ledger evidence)
+- "rootCauseNarrative": string (1-2 sentences synthesizing cross-ledger evidence using exact euro figures)
 - "riskChallengeSummary": string (1-2 sentences summarizing elasticity & operational downside risks)
-- "decisionBriefSummary": string (1-2 sentences summarizing executive recovery plan & human approval gate)
+- "decisionBriefSummary": string (1-2 sentences summarizing executive recovery plan, citing exact verifiedHeadlineNumbers.recoverableMonthlyGopEur across the top actions, & human approval gate)
 
 Verified Deterministic Financial Context:
 ${JSON.stringify(groundedFacts, null, 2)}`;
