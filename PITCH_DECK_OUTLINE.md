@@ -65,6 +65,6 @@
 ---
 
 ### Slide 8 · Market Potential & Go-To-Market (35s) — *Criteria: Problem & Company Potential (20%)*
-- **ICP:** Mid-market & enterprise multi-property hotel groups (5–100 properties (initial ICP hypothesis; size and willingness to pay require customer validation)) using Opera/Mews PMS, Micros POS, and USALI accounting.
+- **ICP:** Mid-market and enterprise hotel groups with approximately 5–100 properties (initial ICP hypothesis; validate segment size and willingness to pay) using PMS, POS and USALI-aligned finance processes.
 - **Why Open-Weight on Nebius Wins Enterprise Deals:** Open-weight deployment can offer provider choice and more control over model selection. Data residency, contractual protections and total cost must be validated for each customer deployment; the current demo does not establish enterprise compliance or willingness to pay.
 - **Expansion Path:** Read-only USALI & PMS/POS connectors → daily GOPPAR variance monitoring → group-wide CFO & GM profit governance platform.
