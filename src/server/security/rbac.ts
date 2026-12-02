@@ -55,16 +55,49 @@ export function attachTenantAndRoleContext(
 
   const allPropIds = PROPERTIES.map((p) => p.propertyId);
   const canApproveDecisions = role !== 'Property Viewer';
+  // Property-level access control: Property Viewer is strictly isolated to Hotel Berlin Mitte (PROP-BER)
+  const allowedPropertyIds = role === 'Property Viewer' ? ['PROP-BER'] : allPropIds;
 
   req.authContext = {
     tenantId: TENANT_ID,
     actor,
     role,
-    allowedPropertyIds: allPropIds,
+    allowedPropertyIds,
     canApproveDecisions,
   };
 
   next();
+}
+
+/**
+ * Enforces property-level data isolation on every read & investigation route.
+ * Group roles see all 5 properties; property-scoped roles are restricted to their assigned property.
+ */
+export function resolveAuthorizedPropertyScope(
+  authContext: RequestAuthContext | undefined,
+  requestedPropertyId: string | null
+): { allowed: true; effectivePropertyId: string | null } | { allowed: false; error: string } {
+  if (!authContext) {
+    return { allowed: false, error: 'Missing authentication context.' };
+  }
+
+  const isGroupScoped = authContext.allowedPropertyIds.length === PROPERTIES.length;
+  if (isGroupScoped) {
+    return { allowed: true, effectivePropertyId: requestedPropertyId };
+  }
+
+  // Property-scoped role (e.g., Property Viewer assigned only to PROP-BER)
+  if (requestedPropertyId && !authContext.allowedPropertyIds.includes(requestedPropertyId)) {
+    return {
+      allowed: false,
+      error: `Property-level isolation violation: role "${authContext.role}" is authorized only for [${authContext.allowedPropertyIds.join(', ')}] and cannot access "${requestedPropertyId}".`,
+    };
+  }
+
+  return {
+    allowed: true,
+    effectivePropertyId: authContext.allowedPropertyIds[0] ?? null,
+  };
 }
 
 export function requireDecisionPermission(
@@ -80,3 +113,4 @@ export function requireDecisionPermission(
   }
   next();
 }
+

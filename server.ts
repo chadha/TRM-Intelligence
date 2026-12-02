@@ -16,12 +16,20 @@ import { FinancialIntelligenceEngine } from './src/server/engine/financialEngine
 import { DecisionGovernanceStore } from './src/server/governance/decisionStore.ts';
 import { runMultiAgentInvestigation } from './src/server/agents/orchestrator.ts';
 import { runEvaluationSuite } from './src/server/evaluation/evalSuite.ts';
+import { runModelAdvantageBenchmark } from './src/server/evaluation/modelBenchmark.ts';
+import {
+  getNebiusConfig,
+  isGeminiConfigured,
+  resolveActiveNebiusModels,
+} from './src/server/llm/nebiusTokenFactory.ts';
 import { KNOWLEDGE_DOCUMENTS } from './src/server/rag/knowledgeBase.ts';
 import {
   attachTenantAndRoleContext,
   requireDecisionPermission,
+  resolveAuthorizedPropertyScope,
   type AuthenticatedRequest,
 } from './src/server/security/rbac.ts';
+import type { ModelBenchmarkReport } from './src/shared/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +39,7 @@ const dataset = buildSyntheticDataset(20261001);
 const engine = new FinancialIntelligenceEngine(dataset);
 const store = new DecisionGovernanceStore(engine);
 let latestEvaluation = runEvaluationSuite(engine, store);
+let latestModelBenchmark: ModelBenchmarkReport | null = null;
 
 const validPeriodSet = new Set<string>(REPORTING_PERIODS);
 const validPropertySet = new Set<string>(PROPERTIES.map((p) => p.propertyId));
@@ -76,30 +85,51 @@ async function startServer() {
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', attachTenantAndRoleContext);
 
-  // 1. Bootstrap & Reference Metadata
-  app.get('/api/bootstrap', (req: AuthenticatedRequest, res) => {
+  // 1. Bootstrap & Reference Metadata (exposes non-secret provider readiness only)
+  app.get('/api/bootstrap', async (req: AuthenticatedRequest, res) => {
+    const allowedSet = new Set(req.authContext?.allowedPropertyIds ?? []);
+    const visibleProperties = PROPERTIES.filter((p) => allowedSet.has(p.propertyId));
+    const nebiusCfg = getNebiusConfig();
+    const resolved = nebiusCfg.configured ? await resolveActiveNebiusModels() : null;
     res.json({
       isSyntheticDataset: true,
       datasetSeed: dataset.seed,
       generatedAt: dataset.generatedAt,
       latestPeriod: LATEST_PERIOD,
       periods: dataset.periods,
-      properties: PROPERTIES,
+      properties: visibleProperties,
       departments: DEPARTMENTS,
       dataQualityChecks: dataset.dataQualityChecks,
       groundTruthAnomalies: engine.getGroundTruthAnomalies(),
       connectors: CONNECTOR_REGISTRY,
       authContext: req.authContext,
+      inferenceConfig: {
+        nebiusConfigured: nebiusCfg.configured,
+        nebiusPrimaryModel: resolved?.primaryModel ?? nebiusCfg.primaryModel,
+        nebiusBaselineModel: resolved?.baselineModel ?? nebiusCfg.baselineModel,
+        nebiusBaseHost: new URL(nebiusCfg.baseUrl).hostname,
+        geminiBaselineConfigured: isGeminiConfigured(),
+      },
     });
   });
 
-  // 2. Group Command Center
-  app.get('/api/command-center', (req, res) => {
+  // 2. Group Command Center (property-level access isolation enforced)
+  app.get('/api/command-center', (req: AuthenticatedRequest, res) => {
     const period = sanitizePeriod(req.query.period);
-    const propertyId = sanitizePropertyId(req.query.propertyId);
+    const requestedPropId = sanitizePropertyId(req.query.propertyId);
+    const scope = resolveAuthorizedPropertyScope(req.authContext, requestedPropId);
+    if (!scope.allowed) {
+      res.status(403).json({ error: scope.error });
+      return;
+    }
+
+    const propertyId = scope.effectivePropertyId;
+    const allowedSet = new Set(req.authContext?.allowedPropertyIds ?? []);
 
     const kpis = engine.computeKPIs(period, propertyId);
-    const propertyComparison = engine.getPropertyComparison(period);
+    const propertyComparison = engine
+      .getPropertyComparison(period)
+      .filter((p) => allowedSet.has(p.propertyId));
     const departments = engine.getDepartmentPerformance(period, propertyId);
     const trend = engine.getMonthlyTrend(propertyId);
     const alerts = engine.detectAnomalies(period, propertyId);
@@ -117,10 +147,18 @@ async function startServer() {
     });
   });
 
-  // 3. Profitability Intelligence
-  app.get('/api/profitability', (req, res) => {
+  // 3. Profitability Intelligence (property-level access isolation enforced)
+  app.get('/api/profitability', (req: AuthenticatedRequest, res) => {
     const period = sanitizePeriod(req.query.period);
-    const propertyId = sanitizePropertyId(req.query.propertyId);
+    const requestedPropId = sanitizePropertyId(req.query.propertyId);
+    const scope = resolveAuthorizedPropertyScope(req.authContext, requestedPropId);
+    if (!scope.allowed) {
+      res.status(403).json({ error: scope.error });
+      return;
+    }
+
+    const propertyId = scope.effectivePropertyId;
+    const allowedSet = new Set(req.authContext?.allowedPropertyIds ?? []);
     const departmentFilter = typeof req.query.departmentId === 'string' ? req.query.departmentId : 'ALL';
 
     const kpis = engine.computeKPIs(period, propertyId);
@@ -129,7 +167,9 @@ async function startServer() {
       departmentFilter !== 'ALL'
         ? allDepartments.filter((d) => d.departmentId === departmentFilter)
         : allDepartments;
-    const properties = engine.getPropertyComparison(period);
+    const properties = engine
+      .getPropertyComparison(period)
+      .filter((p) => allowedSet.has(p.propertyId));
     const trend = engine.getMonthlyTrend(propertyId);
     const channels = engine.getChannelBreakdown(period, propertyId);
     const fbOutlets = engine.getFBOutletBreakdown(period, propertyId);
@@ -151,9 +191,14 @@ async function startServer() {
   });
 
   // 4. AI Investigation Center
-  app.get('/api/investigations', (_req, res) => {
+  app.get('/api/investigations', (req: AuthenticatedRequest, res) => {
+    const allowedSet = new Set(req.authContext?.allowedPropertyIds ?? []);
+    const isGroup = allowedSet.size === PROPERTIES.length;
+    const investigations = isGroup
+      ? store.getInvestigations()
+      : store.getInvestigations().filter((i) => i.targetPropertyId && allowedSet.has(i.targetPropertyId));
     res.json({
-      investigations: store.getInvestigations(),
+      investigations,
       knowledgeDocuments: KNOWLEDGE_DOCUMENTS,
     });
   });
@@ -167,10 +212,16 @@ async function startServer() {
 
     try {
       const period = sanitizePeriod(parsed.data.period);
-      const propertyId = sanitizePropertyId(parsed.data.propertyId);
+      const requestedPropId = sanitizePropertyId(parsed.data.propertyId);
+      const scope = resolveAuthorizedPropertyScope(req.authContext, requestedPropId);
+      if (!scope.allowed) {
+        res.status(403).json({ error: scope.error });
+        return;
+      }
+
       const result = await runMultiAgentInvestigation({
         question: parsed.data.question,
-        propertyId,
+        propertyId: scope.effectivePropertyId,
         period,
         actor: req.authContext!.actor,
         role: req.authContext!.role,
@@ -184,11 +235,17 @@ async function startServer() {
     }
   });
 
-  // 5. Opportunity Center & Decision Governance
-  app.get('/api/opportunities', (req, res) => {
-    const propertyId = sanitizePropertyId(req.query.propertyId);
+  // 5. Opportunity Center & Decision Governance (property-level isolation enforced)
+  app.get('/api/opportunities', (req: AuthenticatedRequest, res) => {
+    const requestedPropId = sanitizePropertyId(req.query.propertyId);
+    const scope = resolveAuthorizedPropertyScope(req.authContext, requestedPropId);
+    if (!scope.allowed) {
+      res.status(403).json({ error: scope.error });
+      return;
+    }
+
     res.json({
-      opportunities: store.getOpportunities(propertyId),
+      opportunities: store.getOpportunities(scope.effectivePropertyId),
       auditLogs: store.getAuditLogs().slice(0, 30),
     });
   });
@@ -249,7 +306,7 @@ async function startServer() {
     res.json({ auditLogs: store.getAuditLogs() });
   });
 
-  // 6. Evaluation Center
+  // 6. Evaluation Center & Reproducible Model Advantage Benchmark
   app.get('/api/evaluations', (_req, res) => {
     res.json(latestEvaluation);
   });
@@ -264,6 +321,36 @@ async function startServer() {
       summary: `Executed ${latestEvaluation.totalScenarios}-scenario evaluation harness: ${latestEvaluation.passedScenarios}/${latestEvaluation.totalScenarios} passed (${latestEvaluation.passRatePct}%).`,
     });
     res.json(latestEvaluation);
+  });
+
+  app.get('/api/benchmarks/model-advantage', async (_req, res) => {
+    const nebiusCfg = getNebiusConfig();
+    const resolved = nebiusCfg.configured ? await resolveActiveNebiusModels() : null;
+    res.json({
+      latestReport: latestModelBenchmark,
+      nebiusConfigured: nebiusCfg.configured,
+      nebiusPrimaryModel: resolved?.primaryModel ?? nebiusCfg.primaryModel,
+      nebiusBaselineModel: resolved?.baselineModel ?? nebiusCfg.baselineModel,
+      availableNebiusModelsCount: resolved?.availableModels.length ?? 0,
+      geminiConfigured: isGeminiConfigured(),
+    });
+  });
+
+  app.post('/api/benchmarks/model-advantage/run', async (req: AuthenticatedRequest, res) => {
+    try {
+      latestModelBenchmark = await runModelAdvantageBenchmark(engine, store);
+      store.addAudit({
+        actor: req.authContext!.actor,
+        role: req.authContext!.role,
+        action: 'EVALUATION_SUITE_EXECUTED',
+        entityId: latestModelBenchmark.benchmarkId,
+        summary: `Executed Model Advantage Benchmark (${latestModelBenchmark.groundTruthCaseCount} ground-truth scenarios across ${latestModelBenchmark.arms.length} arms).`,
+      });
+      res.json(latestModelBenchmark);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Model benchmark failed.';
+      res.status(500).json({ error: msg });
+    }
   });
 
   // Mount Vite dev middleware in development or static dist in production

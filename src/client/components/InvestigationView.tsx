@@ -149,11 +149,24 @@ export const InvestigationView: React.FC<InvestigationViewProps> = ({
                 <span>Period {formatPeriodLabel(activeInvestigation.targetPeriod)}</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Synthesis:{' '}
-                  {activeInvestigation.llmSynthesisMode === 'GEMINI_VERIFIED'
-                    ? 'Gemini 4 Hydrogen + Deterministic Engine'
-                    : 'Deterministic Financial Engine'}
+                  Model:{' '}
+                  {activeInvestigation.llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY'
+                    ? `Nebius Token Factory (${activeInvestigation.modelTelemetry?.modelId ?? 'Open Model'})`
+                    : activeInvestigation.llmSynthesisMode === 'GEMINI_BASELINE'
+                      ? `Cloud Baseline (${activeInvestigation.modelTelemetry?.modelId ?? 'gemini-4-hydrogen'})`
+                      : 'Deterministic Financial Engine'}
                 </span>
+                {activeInvestigation.modelTelemetry && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">
+                      {activeInvestigation.modelTelemetry.latencyMs}ms
+                      {activeInvestigation.modelTelemetry.estimatedCostUsd !== null
+                        ? ` · $${activeInvestigation.modelTelemetry.estimatedCostUsd.toFixed(5)}`
+                        : ''}
+                    </span>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
                 <span>Confidence: {activeInvestigation.executiveAnswer.confidenceLabel}</span>
               </div>

@@ -4,22 +4,33 @@ import type {
   ConnectorDefinition,
   DataQualityCheckResult,
   EvaluationSuiteReport,
+  ModelBenchmarkReport,
 } from '../../shared/types.ts';
 
 interface EvaluationCenterViewProps {
   report: EvaluationSuiteReport | null;
+  benchmarkReport: ModelBenchmarkReport | null;
+  nebiusConfigured: boolean;
+  nebiusPrimaryModel: string;
   dataQualityChecks: DataQualityCheckResult[];
   connectors: ConnectorDefinition[];
   running: boolean;
+  runningBenchmark: boolean;
   onRunSuite: () => Promise<void>;
+  onRunBenchmark: () => Promise<void>;
 }
 
 export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
   report,
+  benchmarkReport,
+  nebiusConfigured,
+  nebiusPrimaryModel,
   dataQualityChecks,
   connectors,
   running,
+  runningBenchmark,
   onRunSuite,
+  onRunBenchmark,
 }) => {
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [expandedScenario, setExpandedScenario] = useState<string | null>('EVAL-05');
@@ -53,6 +64,122 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Reproducible Model Advantage Benchmark (Nebius Token Factory vs Baseline) */}
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-xs text-slate-500 font-mono">
+              Nebius Token Factory ({nebiusPrimaryModel}) · {nebiusConfigured ? 'Live Credentials Ready' : 'Server NEBIUS_API_KEY Not Set'} · Identical Ground-Truth Inputs
+            </div>
+            <h2 className="text-base font-semibold text-slate-900 mt-0.5">
+              Reproducible Model Advantage Benchmark (5 Ground-Truth Scenarios)
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={runningBenchmark}
+            onClick={onRunBenchmark}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${runningBenchmark ? 'animate-spin' : ''}`} />
+            <span>{runningBenchmark ? 'Running Benchmark...' : 'Run Model Benchmark'}</span>
+          </button>
+        </div>
+
+        {benchmarkReport ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/70 font-medium text-slate-500">
+                  <th className="text-left py-2.5 px-5">Model / Arm</th>
+                  <th className="text-left py-2.5 px-3">Status</th>
+                  <th className="text-right py-2.5 px-3">Root-Cause</th>
+                  <th className="text-right py-2.5 px-3">Fin. Correct</th>
+                  <th className="text-right py-2.5 px-3">Evidence Cov.</th>
+                  <th className="text-right py-2.5 px-3">Opp. Prec / Rec</th>
+                  <th className="text-right py-2.5 px-3">Valid Schema</th>
+                  <th className="text-right py-2.5 px-3">Avg / P95 Latency</th>
+                  <th className="text-right py-2.5 px-3">Cost / Inv.</th>
+                  <th className="text-right py-2.5 px-5">Failure Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {benchmarkReport.arms.map((arm) => (
+                  <tr key={arm.armId}>
+                    <td className="py-3 px-5">
+                      <div className="font-medium text-slate-900">{arm.label}</div>
+                      <div className="text-[11px] text-slate-500">{arm.pricingReference}</div>
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <span
+                        className={`font-mono ${
+                          arm.executionStatus === 'COMPLETED'
+                            ? 'text-emerald-700 font-semibold'
+                            : arm.executionStatus === 'CREDENTIALS_REQUIRED'
+                              ? 'text-amber-700 font-semibold'
+                              : 'text-red-700 font-semibold'
+                        }`}
+                      >
+                        {arm.executionStatus === 'COMPLETED'
+                          ? 'LIVE MEASURED'
+                          : arm.executionStatus === 'CREDENTIALS_REQUIRED'
+                            ? 'NEEDS API KEY'
+                            : 'PARTIAL ERROR'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.rootCauseAccuracyPct !== null ? `${arm.rootCauseAccuracyPct.toFixed(0)}%` : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.financialExplanationCorrectnessPct !== null
+                        ? `${arm.financialExplanationCorrectnessPct.toFixed(0)}%`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.evidenceCoveragePct !== null ? `${arm.evidenceCoveragePct.toFixed(0)}%` : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.opportunityPrecisionPct !== null && arm.opportunityRecallPct !== null
+                        ? `${arm.opportunityPrecisionPct.toFixed(0)}% / ${arm.opportunityRecallPct.toFixed(0)}%`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.structuredOutputValidityPct !== null
+                        ? `${arm.structuredOutputValidityPct.toFixed(0)}%`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                      {arm.avgLatencyMs !== null && arm.p95LatencyMs !== null
+                        ? `${arm.avgLatencyMs.toFixed(0)}ms / ${arm.p95LatencyMs.toFixed(0)}ms`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                      {arm.avgCostPerInvestigationUsd !== null
+                        ? `$${arm.avgCostPerInvestigationUsd.toFixed(5)}`
+                        : '—'}
+                    </td>
+                    <td className="py-3 px-5 text-right font-mono tabular-nums text-slate-900">
+                      {arm.failureRatePct !== null ? `${arm.failureRatePct.toFixed(0)}%` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="px-5 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+              <span>{benchmarkReport.methodologyNote}</span>
+              <span className="font-mono text-slate-500">
+                {benchmarkReport.benchmarkId} · Seed {benchmarkReport.datasetSeed}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="px-5 py-4 text-xs text-slate-600">
+            Click <span className="font-medium text-slate-900">Run Model Benchmark</span> (or run{' '}
+            <span className="font-mono">npm run benchmark</span>) to evaluate Nebius Token Factory against cloud and deterministic baselines across identical ground-truth hospitality scenarios. Metrics are measured live and never fabricated.
+          </div>
+        )}
+      </div>
+
       {/* Evaluation Header */}
       <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -71,7 +198,7 @@ export const EvaluationCenterView: React.FC<EvaluationCenterViewProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:bg-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${running ? 'animate-spin' : ''}`} />
-          <span>{running ? 'Running Suite...' : 'Re-Run 22 Scenarios'}</span>
+          <span>{running ? 'Running Suite...' : `Re-Run ${report.totalScenarios} Scenarios`}</span>
         </button>
       </div>
 

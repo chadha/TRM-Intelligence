@@ -312,6 +312,21 @@ export interface AgentStepTrace {
   handoffTo: AgentName | 'GENERAL_MANAGER_APPROVAL_GATE';
 }
 
+export type InferenceProviderMode =
+  | 'NEBIUS_TOKEN_FACTORY'
+  | 'GEMINI_BASELINE'
+  | 'DETERMINISTIC_FALLBACK';
+
+export interface ModelInferenceTelemetry {
+  provider: InferenceProviderMode;
+  modelId: string;
+  latencyMs: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  estimatedCostUsd: number | null;
+  schemaValid: boolean;
+}
+
 export interface InvestigationResult {
   investigationId: string;
   tenantId: TenantId;
@@ -321,7 +336,8 @@ export interface InvestigationResult {
   createdAt: string;
   actor: string;
   actorRole: UserRole;
-  llmSynthesisMode: 'GEMINI_VERIFIED' | 'DETERMINISTIC_FALLBACK';
+  llmSynthesisMode: InferenceProviderMode;
+  modelTelemetry: ModelInferenceTelemetry;
   llmNotice?: string;
   executiveAnswer: {
     headline: string;
@@ -350,6 +366,61 @@ export interface InvestigationResult {
     assumptionChecked: string;
     mitigation: string;
   }>;
+}
+
+export interface BenchmarkArmCaseResult {
+  caseId: string;
+  question: string;
+  targetPropertyId: string | null;
+  status: 'EXECUTED' | 'FAILED' | 'SKIPPED_NO_CREDENTIALS';
+  rootCauseAccurate: boolean;
+  financialExplanationCorrect: boolean;
+  evidenceCoveragePct: number;
+  opportunityPrecisionPct: number;
+  opportunityRecallPct: number;
+  structuredOutputValid: boolean;
+  latencyMs: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  estimatedCostUsd: number | null;
+  errorMessage?: string;
+  predictedPrimaryPropertyId?: string | null;
+  predictedOpportunityIds?: string[];
+  citedEvidenceRefs?: string[];
+}
+
+export interface BenchmarkArmSummary {
+  armId: string;
+  label: string;
+  provider: InferenceProviderMode;
+  modelId: string;
+  role: 'PRIMARY_OPEN_MODEL' | 'BASELINE_CLOUD_MODEL' | 'BASELINE_DETERMINISTIC';
+  executionStatus: 'COMPLETED' | 'CREDENTIALS_REQUIRED' | 'PARTIAL_ERROR';
+  statusNote: string;
+  pricingReference: string;
+  casesRun: number;
+  rootCauseAccuracyPct: number | null;
+  financialExplanationCorrectnessPct: number | null;
+  evidenceCoveragePct: number | null;
+  opportunityPrecisionPct: number | null;
+  opportunityRecallPct: number | null;
+  structuredOutputValidityPct: number | null;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
+  avgCostPerInvestigationUsd: number | null;
+  failureRatePct: number | null;
+  caseResults: BenchmarkArmCaseResult[];
+}
+
+export interface ModelBenchmarkReport {
+  benchmarkId: string;
+  executedAt: string;
+  datasetSeed: number;
+  groundTruthCaseCount: number;
+  methodologyNote: string;
+  nebiusConfigured: boolean;
+  geminiConfigured: boolean;
+  arms: BenchmarkArmSummary[];
 }
 
 export type OpportunityStatus =

@@ -16,6 +16,7 @@ import type {
   EvaluationSuiteReport,
   HotelProperty,
   InvestigationResult,
+  ModelBenchmarkReport,
   OpportunityStatus,
   ProfitOpportunity,
   UserRole,
@@ -44,6 +45,12 @@ interface BootstrapPayload {
   departments: DepartmentDefinition[];
   dataQualityChecks: DataQualityCheckResult[];
   connectors: ConnectorDefinition[];
+  inferenceConfig?: {
+    nebiusConfigured: boolean;
+    nebiusPrimaryModel: string;
+    nebiusBaseHost: string;
+    geminiBaselineConfigured: boolean;
+  };
 }
 
 const NAV_ITEMS: Array<{ id: ActiveScreen; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -71,6 +78,7 @@ export default function App() {
   const [opportunities, setOpportunities] = useState<ProfitOpportunity[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [evaluationReport, setEvaluationReport] = useState<EvaluationSuiteReport | null>(null);
+  const [benchmarkReport, setBenchmarkReport] = useState<ModelBenchmarkReport | null>(null);
 
   const [selectedOpportunityId, setSelectedOpportunityId] = useState<string | null>('OPP-BER-001');
   const [investigations, setInvestigations] = useState<InvestigationResult[]>([]);
@@ -80,6 +88,7 @@ export default function App() {
   const [loadingView, setLoadingView] = useState<boolean>(false);
   const [runningInvestigation, setRunningInvestigation] = useState<boolean>(false);
   const [runningEval, setRunningEval] = useState<boolean>(false);
+  const [runningBenchmark, setRunningBenchmark] = useState<boolean>(false);
   const [submittingDecision, setSubmittingDecision] = useState<boolean>(false);
   const [investigationError, setInvestigationError] = useState<string | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -89,15 +98,18 @@ export default function App() {
     actor: ROLE_ACTORS[role],
   };
 
-  // Load bootstrap metadata once
+  // Load role-scoped bootstrap metadata (enforces property-level access control in property selector)
   useEffect(() => {
-    apiFetch<BootstrapPayload>('/api/bootstrap', { role: 'General Manager', actor: ROLE_ACTORS['General Manager'] })
+    apiFetch<BootstrapPayload>('/api/bootstrap', { role, actor: ROLE_ACTORS[role] })
       .then((data) => {
         setBootstrap(data);
-        setPeriod(data.latestPeriod);
+        setPeriod((prev) => prev || data.latestPeriod);
+        if (data.properties.length === 1) {
+          setSelectedPropertyId(data.properties[0].propertyId);
+        }
       })
       .catch((err) => console.error('Bootstrap load failed:', err));
-  }, []);
+  }, [role]);
 
   const loadCommandCenter = useCallback(async () => {
     setLoadingView(true);
@@ -141,11 +153,20 @@ export default function App() {
   }, [selectedPropertyId, role]);
 
   const loadEvaluations = useCallback(async () => {
-    const data = await apiFetch<EvaluationSuiteReport>('/api/evaluations', {
-      role,
-      actor: ROLE_ACTORS[role],
-    });
-    setEvaluationReport(data);
+    const [evalData, benchData] = await Promise.all([
+      apiFetch<EvaluationSuiteReport>('/api/evaluations', {
+        role,
+        actor: ROLE_ACTORS[role],
+      }),
+      apiFetch<{ latestReport: ModelBenchmarkReport | null }>('/api/benchmarks/model-advantage', {
+        role,
+        actor: ROLE_ACTORS[role],
+      }),
+    ]);
+    setEvaluationReport(evalData);
+    if (benchData.latestReport) {
+      setBenchmarkReport(benchData.latestReport);
+    }
   }, [role]);
 
   useEffect(() => {
@@ -292,6 +313,18 @@ export default function App() {
     }
   };
 
+  const handleRunModelBenchmark = async () => {
+    setRunningBenchmark(true);
+    try {
+      const report = await apiFetch<ModelBenchmarkReport>('/api/benchmarks/model-advantage/run', session, {
+        method: 'POST',
+      });
+      setBenchmarkReport(report);
+    } finally {
+      setRunningBenchmark(false);
+    }
+  };
+
   const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeScreen)!;
 
   return (
@@ -376,14 +409,16 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {/* Property Filter */}
+            {/* Property Filter (strictly reflects role-authorized properties) */}
             <select
               aria-label="Filter by hotel property"
               value={selectedPropertyId ?? 'ALL'}
               onChange={(e) => setSelectedPropertyId(e.target.value === 'ALL' ? null : e.target.value)}
               className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:border-[#1D4ED8]"
             >
-              <option value="ALL">All 5 Properties (Group)</option>
+              {(bootstrap?.properties?.length ?? 5) > 1 && (
+                <option value="ALL">All {bootstrap?.properties?.length ?? 5} Properties (Group)</option>
+              )}
               {(bootstrap?.properties ?? []).map((p) => (
                 <option key={p.propertyId} value={p.propertyId}>
                   {p.name}
@@ -506,10 +541,15 @@ export default function App() {
           {activeScreen === 'evaluation' && (
             <EvaluationCenterView
               report={evaluationReport}
+              benchmarkReport={benchmarkReport}
+              nebiusConfigured={bootstrap?.inferenceConfig?.nebiusConfigured ?? false}
+              nebiusPrimaryModel={bootstrap?.inferenceConfig?.nebiusPrimaryModel ?? 'Qwen/Qwen3-30B-A3B-Instruct-2507'}
               dataQualityChecks={bootstrap?.dataQualityChecks ?? []}
               connectors={bootstrap?.connectors ?? []}
               running={runningEval}
+              runningBenchmark={runningBenchmark}
               onRunSuite={handleRunEvaluationSuite}
+              onRunBenchmark={handleRunModelBenchmark}
             />
           )}
         </main>
