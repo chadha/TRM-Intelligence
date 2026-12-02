@@ -1,0 +1,167 @@
+<!doctype html>
+<!--
+  TRM Intelligence hero: three flat SVG diagrams projected onto stacked planes.
+  Style follows github.com/cathrynlavery/diagram-design (MIT).
+  Dark by default; open hero.html?theme=light for the light version.
+  Edit the content in the three sections marked PLANE 1, 2 and 3.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1680">
+<title>TRM Intelligence hero diagram</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#0d0d0d; --ink:#f2f2f0; --muted:#a3a3a0; --line:#8a8a87; --dot:rgba(255,255,255,.07); --band:rgba(255,255,255,.2); --accent:#e0774a; }
+  :root[data-theme=light] { --paper:#f5f5f3; --ink:#1c1c1b; --muted:#5d5d5a; --line:#777774; --dot:rgba(0,0,0,.09); --band:rgba(0,0,0,.14); --accent:#bf4520; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); }
+  #stage { position:relative; width:1680px; height:840px; overflow:hidden; color:var(--ink);
+    background:radial-gradient(var(--dot) 1px, transparent 1px) 0 0/24px 24px var(--paper); }
+  h1 { position:absolute; left:58px; top:222px; font:400 150px/1.04 'Instrument Serif',Georgia,serif; letter-spacing:-.025em; }
+  #stage > p { position:absolute; left:62px; top:566px; width:560px; font:400 20px/1.5 'Geist Mono',monospace; color:var(--muted); }
+  .plane { position:absolute; left:0; top:0; width:1000px; height:340px; transform-origin:0 0; overflow:visible; }
+  .plane .sheet { fill:var(--paper); stroke:var(--line); stroke-width:1.4; }
+  #links { position:absolute; inset:0; width:1680px; height:840px; }
+  .name { font:500 16px Geist,sans-serif; fill:var(--ink); text-anchor:middle; }
+  .sub { font:400 11.5px 'Geist Mono',monospace; fill:var(--muted); text-anchor:middle; }
+  .tag, .lab { font:500 10.5px 'Geist Mono',monospace; letter-spacing:.08em; fill:var(--muted); text-anchor:middle; }
+  .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.3; }
+  .flow { fill:none; stroke:var(--ink); stroke-width:1.2; marker-end:url(#arrow); }
+  .dash { stroke-dasharray:5 4; }
+  .focal .box { stroke:var(--accent); } .focal text { fill:var(--accent); }
+  .band { fill:var(--band); } .bar { fill:var(--paper); stroke:var(--ink); stroke-width:1.3; } .bar.solid { fill:var(--ink); }
+  .halo { paint-order:stroke; stroke:var(--paper); stroke-width:4px; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="TRM Intelligence in three layers: October 2026 group revenue flowing to gross operating profit, the eight-agent investigation ending in human approval, and the system that runs it.">
+  <h1>TRM<br>Intelligence</h1>
+  <p>Hotel data into explainable decisions and measurable profit.</p>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const stage = document.getElementById('stage');
+if (new URLSearchParams(location.search).get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+
+/* ---------- small drawing helpers ---------- */
+const text = (x, y, cls, s, extra = '') => `<text x="${x}" y="${y}" class="${cls}" ${extra}>${s}</text>`;
+const flow = (d, cls = '') => `<path class="flow ${cls}" d="${d}"/>`;
+const node = (x, y, w, h, name, sub, { tag, focal } = {}) => `<g class="${focal ? 'focal' : ''}">
+  <rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>
+  ${tag ? text(x + 10, y + 16, 'tag', tag, 'style="text-anchor:start"') : ''}
+  ${text(x + w / 2, y + h / 2 + (tag ? 5 : -2), 'name', name)}${text(x + w / 2, y + h / 2 + (tag ? 22 : 15), 'sub', sub)}</g>`;
+
+/* ---------- PLANE 1: where the revenue goes ----------
+   EUR millions, group, 2026-10, from FinancialIntelligenceEngine (seed 20261001). */
+function moneyPlane() {
+  const K = 25, W = 12; // px per EUR million, bar width
+  const bars = {
+    rev:    { x: 150, y: 78,  v: 7.532, name: 'Revenue', left: true },
+    rooms:  { x: 390, y: 54,  v: 4.788, name: 'Rooms' },
+    fb:     { x: 390, y: 190, v: 1.617, name: 'Food and bars' },
+    events: { x: 390, y: 247, v: 0.624, name: 'Events' },
+    other:  { x: 390, y: 279, v: 0.504, name: 'Spa and other' },
+    profit: { x: 640, y: 60,  v: 4.034, name: 'Dept. profit' },
+    costs:  { x: 640, y: 196, v: 3.498, name: 'Dept. costs' },
+    gop:    { x: 850, y: 60,  v: 2.3352, name: 'GOP', solid: true },
+    over:   { x: 850, y: 146, v: 1.698, name: 'Overheads' },
+  };
+  const flows = [
+    ['rev', 'rooms', 4.788], ['rev', 'fb', 1.617], ['rev', 'events', .624], ['rev', 'other', .504],
+    ['rooms', 'profit', 3.179], ['rooms', 'costs', 1.609], ['fb', 'profit', .472], ['fb', 'costs', 1.145],
+    ['events', 'profit', .204], ['events', 'costs', .420], ['other', 'profit', .179], ['other', 'costs', .324],
+    ['profit', 'gop', 2.335], ['profit', 'over', 1.698],
+  ];
+  const out = {}, inn = {};
+  let s = '';
+  for (const [a, b, v] of flows) {
+    const A = bars[a], B = bars[b], h = v * K, x0 = A.x + W, x1 = B.x, m = (x0 + x1) / 2;
+    const y0 = A.y + (out[a] || 0), y1 = B.y + (inn[b] || 0);
+    out[a] = (out[a] || 0) + h; inn[b] = (inn[b] || 0) + h;
+    s += `<path class="band" d="M${x0} ${y0}C${m} ${y0} ${m} ${y1} ${x1} ${y1}V${y1 + h}C${m} ${y1 + h} ${m} ${y0 + h} ${x0} ${y0 + h}Z"/>`;
+  }
+  for (const b of Object.values(bars)) {
+    const h = b.v * K, cy = b.y + h / 2, x = b.left ? b.x - 12 : b.x + W + 10;
+    const anchor = `style="text-anchor:${b.left ? 'end' : 'start'}"`;
+    s += `<rect class="bar ${b.solid ? 'solid' : ''}" x="${b.x}" y="${b.y}" width="${W}" height="${h}"/>`;
+    const val = `€${b.v.toFixed(2)}M`;
+    s += h < 30
+      ? text(x, cy + 5, 'name halo', `${b.name} <tspan class="sub" dx="5">${val}</tspan>`, anchor)
+      : text(x, cy - 1, 'name halo', b.name, anchor) + text(x, cy + 15, 'sub halo', val, anchor);
+  }
+  s += text(156, 32, 'lab', 'GROUP') + text(396, 32, 'lab', 'DEPARTMENT') + text(646, 32, 'lab', 'RESULT') + text(856, 32, 'lab', 'OUTCOME');
+  return s + text(965, 318, 'sub', 'October 2026, 5 hotels, synthetic data', 'style="text-anchor:end"');
+}
+
+/* ---------- PLANE 2: the investigation ---------- */
+function agentPlane() {
+  const W = 150, H = 54, top = 36, bot = 252, X = [35, 225, 415, 605, 795];
+  const upper = [['Question', 'plain language'], ['Supervisor', 'scope + policies'], ['Revenue', 'KPIs + channels'], ['Profitability', 'USALI P&amp;L'], ['Root cause', 'anomalies']];
+  const lower = [['Human approval', 'role-gated'], ['Impact', 'observed closes'], ['Decision', 'LLM synthesis'], ['Risk challenge', 'stress test'], ['Opportunity', 'ranked recovery']];
+  let s = '';
+  for (let i = 0; i < 4; i++) {
+    s += flow(`M${X[i] + W} ${top + H / 2}H${X[i + 1] - 3}`);
+    s += flow(`M${X[i + 1]} ${bot + H / 2}H${X[i] + W + 3}`);
+  }
+  s += flow(`M905 ${top + H}V${bot - 3}`);
+  for (const x of [490, 680, 820]) s += flow(`M${x} 144V${top + H + 3}`, 'dash');
+  s += flow(`M490 198V${bot - 3}`, 'dash');
+  s += text(498, 121, 'lab', 'FIGURES', 'style="text-anchor:start"') + text(498, 229, 'lab', 'VERIFIED FACTS', 'style="text-anchor:start"');
+  s += node(415, 144, 425, 54, 'Financial engine', 'deterministic maths, never the LLM');
+  upper.forEach((n, i) => s += node(X[i], top, W, H, ...n));
+  lower.forEach((n, i) => s += node(X[i], bot, W, H, ...n, { focal: i === 0 }));
+  return s;
+}
+
+/* ---------- PLANE 3: the system ---------- */
+function systemPlane() {
+  const H = 72, W = 180;
+  let s = flow('M200 162H257') + flow('M260 186H203', 'dash');
+  s += text(230, 152, 'lab', 'HTTP') + text(230, 204, 'lab', 'JSON');
+  s += flow('M440 154H474Q482 154 482 146V80Q482 72 490 72H527') + flow('M440 174H527') + flow('M440 194H474Q482 194 482 202V268Q482 276 490 276H527');
+  s += flow('M710 72H787') + flow('M710 174H787') + flow('M790 276H713', 'dash') + flow('M620 108V135');
+  s += text(749, 62, 'lab', 'PROMPT') + text(749, 164, 'lab', 'READS') + text(751, 266, 'lab', 'CHECKS');
+  s += node(30, 138, 170, H, 'React client', '6 views', { tag: 'WEB' });
+  s += node(260, 138, W, H, 'Express API', 'Zod + RBAC', { tag: 'API' });
+  s += node(530, 36, W, H, 'Agent pipeline', '8 agents + RAG', { tag: 'AI' });
+  s += node(530, 138, W, H, 'Financial engine', 'deterministic', { tag: 'CORE' });
+  s += node(530, 240, W, H, 'Decision store', 'in-memory + audit', { tag: 'GOV' });
+  s += node(790, 36, W, H, 'Nebius LLM', 'Gemini fallback', { tag: 'EXT' });
+  s += node(790, 138, W, H, 'Synthetic ledgers', '5 hotels, 13 months', { tag: 'DATA' });
+  s += node(790, 240, W, H, 'Evaluation suite', '23 scenarios', { tag: 'TEST' });
+  return s;
+}
+
+/* ---------- projection: a 1000x340 sheet onto a trapezoid ---------- */
+const CX = 1175, FAR = 760, NEAR = 950, DEPTH = 264, STEP = 252, TOP = 34, w = 1000, h = 340;
+const g = (NEAR / FAR - 1) / -(NEAR / FAR) / h; // perspective term
+const tf = (i) => {
+  const y0 = TOP + i * STEP, x0 = CX - FAR / 2, q = 1 + g * h;
+  const a = FAR / w, c = (q * (CX - NEAR / 2) - x0) / h, e = (q * (y0 + DEPTH) - y0) / h;
+  return { css: `matrix3d(${[a, 0, 0, 0, c, e, 0, g, 0, 0, 1, 0, x0, y0, 0, 1].join()})`,
+           at: (x, y) => { const k = 1 + g * y; return [(a * x + c * y + x0) / k, (e * y + y0) / k]; } };
+};
+const P = [0, 1, 2].map(tf);
+const defs = `<defs><marker id="arrow" viewBox="0 0 10 8" refX="8" refY="4" markerWidth="9" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 4L0 8Z" fill="var(--ink)"/></marker>
+  <marker id="arrowA" viewBox="0 0 10 8" refX="8" refY="4" markerWidth="11" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 4L0 8Z" fill="var(--accent)"/></marker></defs>`;
+
+[systemPlane, agentPlane, moneyPlane].forEach((draw, n) => { // back to front
+  const i = 2 - n, svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'plane'); svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.style.transform = P[i].css;
+  svg.innerHTML = `${defs}<rect class="sheet" width="${w}" height="${h}" rx="8"/>${draw()}`;
+  stage.append(svg);
+});
+
+/* ---------- links between planes ---------- */
+const [sx, sy] = P[1].at(110, 306), [tx, ty] = P[2].at(350, 138), ey = P[2].at(0, 64)[1];
+const guide = (x) => { const [a, b] = P[0].at(x, h), end = P[2].at(x, h)[1]; return `<path d="M${a} ${b}V${end}" stroke="var(--line)" stroke-dasharray="6 5" fill="none"/>`; };
+const links = document.createElementNS(NS, 'svg');
+links.id = 'links';
+links.innerHTML = `${defs}${guide(6)}${guide(w - 6)}<path d="M${sx} ${sy}V${ey - 8}Q${sx} ${ey} ${sx + 8} ${ey}H${tx - 8}Q${tx} ${ey} ${tx} ${ey + 8}V${ty - 2}" fill="none" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arrowA)"/>
+  <text x="${(sx + tx) / 2}" y="${ey - 8}" class="lab" style="fill:var(--accent)">POST /DECISION</text>`;
+stage.append(links);
+</script>
+</body>
+</html>

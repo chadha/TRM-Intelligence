@@ -113,7 +113,7 @@ This is a small, deterministic prototype benchmark. Results describe performance
   ```bash
   curl -X POST http://localhost:3000/api/benchmarks/model-advantage/run \
     -H "x-trm-role: General Manager" \
-    -H "x-trm-actor: Elena Vance"
+    -H "x-trm-actor: Katrin Lindner"
   ```
 - **Via CLI (with `NEBIUS_API_KEY` exported):**
   ```bash

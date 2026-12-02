@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero/hero-dark.png">
+  <img alt="TRM Intelligence in three layers: hotel revenue flowing to GOP, the 8-agent investigation ending in human approval, and the system architecture" src="docs/hero/hero-light.png">
+</picture>
+
 # TRM Intelligence — Total Revenue Management & Profit Intelligence Platform
 
 **Team:** `team_SoloSpark`  
@@ -44,6 +49,7 @@ TRM Intelligence is an enterprise decision-support SaaS platform built for hotel
 
 ## Documentation Index
 
+- `GLOSSARY.md` — Plain-language meanings of the business abbreviations
 - `ARCHITECTURE.md` — System design, runtime stack trade-offs, and layer separation
 - `PRODUCT_SPEC.md` — Personas, workflows, and functional requirements
 - `DOMAIN_MODEL.md` — Canonical hospitality entities and relationships

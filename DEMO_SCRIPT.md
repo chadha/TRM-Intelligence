@@ -3,7 +3,7 @@
 **Goal:** Deliver one crisp, predictable, end-to-end executive journey showing how a Hotel General Manager diagnoses a silent profitability drop, approves a high-impact recovery action, verifies real financial impact, and proves model advantage on Nebius Token Factory.
 
 **Pre-Flight Check (10 seconds before stage):**
-- Confirm the app is open on **Executive Command Center** (`October 2026`, `Group — All 5 Properties`, Role: `General Manager · Elena Vance`).
+- Confirm the app is open on **Executive Command Center** (`October 2026`, `Group — All 5 Properties`, Role: `General Manager · Katrin Lindner`).
 - Confirm the synthetic dataset disclosure banner (`Synthetic Demo Dataset · Seed 20261001`) is visible.
 
 ---

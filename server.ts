@@ -17,6 +17,7 @@ import { DecisionGovernanceStore } from './src/server/governance/decisionStore.t
 import { runMultiAgentInvestigation } from './src/server/agents/orchestrator.ts';
 import { runEvaluationSuite } from './src/server/evaluation/evalSuite.ts';
 import { runModelAdvantageBenchmark } from './src/server/evaluation/modelBenchmark.ts';
+import { STORED_BENCHMARK_REPORT } from './src/server/evaluation/storedBenchmark.ts';
 import {
   getNebiusConfig,
   isGeminiConfigured,
@@ -39,7 +40,7 @@ const dataset = buildSyntheticDataset(20261001);
 const engine = new FinancialIntelligenceEngine(dataset);
 const store = new DecisionGovernanceStore(engine);
 let latestEvaluation = runEvaluationSuite(engine, store);
-let latestModelBenchmark: ModelBenchmarkReport | null = null;
+let latestModelBenchmark: ModelBenchmarkReport | null = STORED_BENCHMARK_REPORT;
 
 const validPeriodSet = new Set<string>(REPORTING_PERIODS);
 const validPropertySet = new Set<string>(PROPERTIES.map((p) => p.propertyId));

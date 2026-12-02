@@ -1,24 +1,180 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, ui-serif, serif;
+  --font-display: "Cormorant Garamond", Georgia, ui-serif, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   Heritage Ivory (Light — Default)
+   Ivory · Warm Parchment · Royal Navy Ink · Antique Gold · Forest Green · Crimson
+   ========================================================================== */
+:root {
+  --bg-canvas: #F7F2EA;
+  --bg-surface: #FFFDF8;
+  --bg-subtle: #EFE8DC;
+  --bg-hover: #F3ECE0;
+  --bg-elevated: #FFFDF8;
+
+  --border-subtle: #E3D8C6;
+  --border-strong: #CFC2AC;
+
+  --text-primary: #14213D;
+  --text-secondary: #5B6478;
+  --text-muted: #5B6478;
+
+  /* Separate tokens for gold fills vs WCAG AA gold text */
+  --accent-gold: #B08A45;
+  --accent-gold-hover: #9F7A38;
+  --accent-gold-ink: #14213D;
+  --accent-text: #7A5718;
+  --accent-soft: rgba(176, 138, 69, 0.12);
+  --accent-ring: rgba(176, 138, 69, 0.30);
+
+  --signal-gain: #2E6B52;
+  --signal-gain-soft: rgba(46, 107, 82, 0.09);
+  --signal-gain-border: rgba(46, 107, 82, 0.28);
+
+  --signal-loss: #9E2A3B;
+  --signal-loss-soft: rgba(158, 42, 59, 0.08);
+  --signal-loss-border: rgba(158, 42, 59, 0.28);
+
+  /* Warning uses burnt orange — clearly distinct from gold, red, and green */
+  --signal-warn: #B54708;
+  --signal-warn-soft: rgba(181, 71, 8, 0.08);
+  --signal-warn-border: rgba(181, 71, 8, 0.28);
+
+  /* Chart tokens */
+  --chart-grid: #E3D8C6;
+  --chart-axis: #5B6478;
+  --chart-bar-primary: #B08A45;
+  --chart-bar-secondary: #D9CEBC;
+  --chart-line-ink: #14213D;
+  --chart-line-alert: #9E2A3B;
+  --chart-tooltip-bg: #FFFDF8;
+  --chart-tooltip-border: #E3D8C6;
+}
+
+/* ==========================================================================
+   Midnight Navy (Dark)
+   Deep Royal Navy · Slate Navy · Soft Ivory · Warm Gold · Sage Emerald · Rose Red
+   ========================================================================== */
+.dark {
+  --bg-canvas: #0E1729;
+  --bg-surface: #15223A;
+  --bg-subtle: #1B2B47;
+  --bg-hover: #1E304F;
+  --bg-elevated: #182742;
+
+  --border-subtle: #24334F;
+  --border-strong: #35496D;
+
+  --text-primary: #EFE6D6;
+  --text-secondary: #A3ABBD;
+  --text-muted: #A3ABBD;
+
+  --accent-gold: #C9A35A;
+  --accent-gold-hover: #D6B26C;
+  --accent-gold-ink: #14213D;
+  --accent-text: #C9A35A;
+  --accent-soft: rgba(201, 163, 90, 0.14);
+  --accent-ring: rgba(201, 163, 90, 0.32);
+
+  --signal-gain: #4FB08A;
+  --signal-gain-soft: rgba(79, 176, 138, 0.12);
+  --signal-gain-border: rgba(79, 176, 138, 0.30);
+
+  --signal-loss: #E0707A;
+  --signal-loss-soft: rgba(224, 112, 122, 0.12);
+  --signal-loss-border: rgba(224, 112, 122, 0.30);
+
+  /* Warning uses coral-orange — clearly distinct from gold #C9A35A */
+  --signal-warn: #F09250;
+  --signal-warn-soft: rgba(240, 146, 80, 0.12);
+  --signal-warn-border: rgba(240, 146, 80, 0.30);
+
+  /* Chart tokens */
+  --chart-grid: #24334F;
+  --chart-axis: #A3ABBD;
+  --chart-bar-primary: #C9A35A;
+  --chart-bar-secondary: #2B3D5E;
+  --chart-line-ink: #EFE6D6;
+  --chart-line-alert: #E0707A;
+  --chart-tooltip-bg: #15223A;
+  --chart-tooltip-border: #24334F;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
   }
 
-  h1, h2, h3, h4 {
+  .dark html,
+  html.dark {
+    letter-spacing: 0.008em;
+  }
+
+  h1, h2, h3 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.01em;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Single-elevation surface with hairline border */
+.hotel-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease;
+}
+
+.hotel-surface-interactive:hover {
+  border-color: var(--border-strong);
+}
+
+/* Input & select controls with accessible focus ring */
+.hotel-control {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  border-radius: 0.5rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 200ms ease;
+}
+
+.hotel-control:focus,
+.hotel-control:focus-visible {
+  outline: none;
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* Primary Gold CTA with Royal Navy #14213D ink (5.0:1 light, 7.6:1 dark) */
+.hotel-cta {
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  transition: background-color 160ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hotel-cta:hover:not(:disabled) {
+  background-color: var(--accent-gold-hover);
+}
+
+.hotel-cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.hotel-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
