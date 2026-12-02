@@ -12,7 +12,7 @@ TRM Intelligence runs on Google AI Studio Cloud Run (port `3000`, Node.js + Expr
 |---|---|---|---|
 | **Public Shared App URL** | `https://ais-pre-u6ziy6kba6t6g2ps3wxzpi-709811350642.europe-west3.run.app` | **Last recorded status: HTTP 404 (2026-12-02, before publication)** — publication must be completed and rechecked from an anonymous browser before submission | **Judges & external browsers (no AI Studio login required once published)** |
 | **Development Preview URL** | `https://ais-dev-u6ziy6kba6t6g2ps3wxzpi-709811350642.europe-west3.run.app` | **HTTP 200 in the previously tested authenticated AI Studio dev preview; not a public judges link** | Developer / owner only |
-| **Local Dev Server** | `http://localhost:3000` | **HTTP 200 (Verified Live)** — all APIs, Nebius Token Factory, RBAC, and evals operational | Runtime container |
+| **Local Dev Server** | `http://localhost:3000` | **Previously reported HTTP 200 in the local development runtime; not independently re-tested in this review** | Runtime container |
 
 ### Required One-Click Action Before Submitting to Judges
 Because the public Shared App URL (`ais-pre-...`) currently returns **HTTP 404**, the project owner must perform **one final UI step** in Google AI Studio before sharing the URL with judges:
