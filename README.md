@@ -12,7 +12,7 @@
 ![React 19](https://img.shields.io/badge/React-19-555555?style=flat-square)
 ![Express](https://img.shields.io/badge/Express-4-555555?style=flat-square)
 
-**[Open the live demo](https://trm-intelligence-production.up.railway.app/)** · [Product case](#why-it-matters) · [How it works](#how-it-works) · [Model results](#why-this-model) · [Glossary](#glossary) · [Quick start](#quick-start) · [Documentation](#documentation)
+**[Open the live demo](https://trm-intelligence-production.up.railway.app/)** · **[Presentation (PDF)](https://assets.api.gamma.app/export/pdf/ii9wwnh2rnukmry/3e57a11e377c26fd711b924b564370bc/TRM-Intelligence-or-5-Minute-Hackathon-Pitch.pdf)** · [Product case](#why-it-matters) · [How it works](#how-it-works) · [Model results](#why-this-model) · [Glossary](#glossary) · [Quick start](#quick-start) · [Documentation](#documentation)
 
 TRM Intelligence is a decision-support prototype for General Managers, Group Revenue Managers and Finance Directors who run several hotels. TRM stands for Total Revenue Management. New to hotel abbreviations? Start with the [glossary](#glossary).
 
@@ -48,7 +48,7 @@ The causes sit in different systems: booking commissions, kitchen waste and agen
 
 **Where it could go:** the same accounting structure (USALI) is used across the hotel industry, so the approach could extend to regional and global chains. Time saved and willingness to pay are still assumptions to test with hotel groups.
 
-Read the [full product case](SUBMISSION.md).
+Read the [full product case](SUBMISSION.md) or view the [5-minute presentation](https://assets.api.gamma.app/export/pdf/ii9wwnh2rnukmry/3e57a11e377c26fd711b924b564370bc/TRM-Intelligence-or-5-Minute-Hackathon-Pitch.pdf) (PDF).
 
 ## Try it
 
@@ -207,4 +207,4 @@ See [SECURITY.md](SECURITY.md) and [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) for wh
 | **Agents and models** | [Agent design](AGENT_DESIGN.md) · [Agent contracts](AGENT_CONTRACTS.md) · [Model usage](MODEL_USAGE.md) · [Model benchmark](MODEL_BENCHMARK.md) |
 | **Quality and safety** | [Evaluation](EVALUATION.md) · [Evaluation framework](EVALUATION_FRAMEWORK.md) · [Security](SECURITY.md) · [Responsible AI](RESPONSIBLE_AI.md) |
 | **Delivery** | [Deployment](DEPLOYMENT.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Acceptance report](FINAL_ACCEPTANCE_REPORT.md) |
-| **Product case** | [Full product case](SUBMISSION.md) · [Evidence map](HACKATHON_JUDGING_EVIDENCE.md) · [Pitch outline](PITCH_DECK_OUTLINE.md) · [Demo script](DEMO_SCRIPT.md) |
+| **Product case** | [Full product case](SUBMISSION.md) · [Presentation](https://assets.api.gamma.app/export/pdf/ii9wwnh2rnukmry/3e57a11e377c26fd711b924b564370bc/TRM-Intelligence-or-5-Minute-Hackathon-Pitch.pdf) · [Evidence map](HACKATHON_JUDGING_EVIDENCE.md) · [Pitch outline](PITCH_DECK_OUTLINE.md) · [Demo script](DEMO_SCRIPT.md) |
