@@ -48,7 +48,7 @@ In our reproducible 5-scenario ground-truth benchmark (`BENCH-RUN-500528`, deter
 | **Nebius Primary (`Qwen/Qwen3-30B-A3B-Instruct-2507`)** | **100%** | **100%** | **100%** | **100%** | **89.33%** | **100%** | 14,382 ms | **$0.000539** | **0%** |
 | Nebius Open Baseline (`openai/gpt-oss-120b`) | 60% | 100% | 100% | 100% | 100% | 100% | 12,127 ms | $0.001375 | 0% |
 | Closed Cloud Baseline (`gemini-4-hydrogen`) | 1/1 completed case: 100%* | 1/1 completed case: 100%* | 1/1 completed case: 100%* | 1/1 completed case: 100%* | 1/1 completed case: 100%* | 1/1 completed case: 100%* | 9,592 ms on completed call | $0.003625† | 80%* |
-| Deterministic Engine Floor (No LLM) | 100% | 100% | 100% | 100% | 100% | 100% | 1.6 ms | $0.000000 | 0% |
+| Deterministic Engine Floor (No LLM) | N/A | N/A | N/A | N/A | N/A | 100% schema-valid fallback | 1.6 ms | $0.000000 | 0% |
 
 *\*The closed Gemini baseline completed only 1 of 5 cases; that single completed case scored 100% on the measured quality metrics. Four calls failed (one upstream HTTP 503 and three HTTP 429 free-tier quota errors). The displayed quality result is therefore 1/1 completed case, not a reliable five-case model-quality estimate. †The one successful call cost **$0.003625**; this is a single-call cost observation, not a robust comparative cost estimate.*
 
@@ -81,4 +81,4 @@ See [`MODEL_BENCHMARK.md`](./MODEL_BENCHMARK.md) and [`MODEL_USAGE.md`](./MODEL_
 
 ## Benchmark and impact-claim limitations
 
-The model benchmark contains five deterministic synthetic scenarios. The reported 100% Qwen root-cause accuracy means 5/5 cases passed this specific test set; it is not a claim of general model accuracy. The Gemini arm completed only one case, so its successful-case quality and cost must not be interpreted as a stable comparative estimate. The deterministic synthesizer is a non-LLM safety fallback, not an equivalent competing reasoning model. Historical opportunity outcomes are observed before/after ledger comparisons; they do not establish that the intervention alone caused the measured change.
+The model benchmark contains five deterministic synthetic scenarios. The reported 100% Qwen root-cause accuracy means 5/5 cases passed this specific test set; it is not a claim of general model accuracy. The Gemini arm completed only one case, so its successful-case quality and cost must not be interpreted as a stable comparative estimate. The deterministic synthesizer is a non-LLM safety fallback, not an equivalent competing reasoning model; its reasoning-quality metrics are not comparable. Historical opportunity outcomes are observed before/after ledger comparisons; they do not establish that the intervention alone caused the measured change.
