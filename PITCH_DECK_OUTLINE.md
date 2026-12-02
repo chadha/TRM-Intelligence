@@ -43,7 +43,7 @@
 - **Reproducible 4-Arm, 8-Metric Ground-Truth Benchmark (`BENCH-RUN-500528`, Seed `20261001`):**
   - **`Qwen/Qwen3-30B-A3B-Instruct-2507` (Nebius Primary):** **100%** Root-Cause Accuracy | **100%** Financial Explanation | **100%** Evidence Coverage | **100%** Opportunity Precision | **89.33%** Recall | **100%** Schema Validity | **0%** Failure Rate | **$0.000539 / investigation**.
   - **vs. `openai/gpt-oss-120b` (Nebius Open Baseline):** `Qwen3-30B-A3B` beats the 120B model on root-cause accuracy (**100% vs. 60%**) at **2.55x lower cost** (`$0.000539` vs. `$0.001375`).
-  - **vs. `gemini-4-hydrogen` (Closed Cloud Baseline):** **6.73x lower cost** per completed investigation (`$0.000539` vs. `$0.003625`) with **0% vs. 80% failure rate** (closed free-tier API hit 503 demand spikes and 429 daily quota caps).
+  - **vs. `gemini-4-hydrogen` (Closed Cloud Baseline):** lower observed cost than the single completed Gemini call (`$0.000539` vs. `$0.003625`); Gemini completed only 1/5 cases, with four service/quota failures, so this is not a robust model-quality comparison.
 - **Honest Trade-Offs Highlighted:** Slightly higher latency (`14.4s` vs. `12.1s` for `gpt-oss-120b`) and narrower opportunity recall (`89.33%` vs. `100%` because `Qwen3-30B-A3B` focuses on top-priority fixes).
 
 ---
@@ -65,6 +65,6 @@
 ---
 
 ### Slide 8 · Market Potential & Go-To-Market (35s) — *Criteria: Problem & Company Potential (20%)*
-- **ICP:** Mid-market & enterprise multi-property hotel groups (5–100 properties, €50M–€1B+ group revenue) using Opera/Mews PMS, Micros POS, and USALI accounting.
-- **Why Open-Weight on Nebius Wins Enterprise Deals:** European hotel chains demand strict P&L/payroll data residency, predictable sub-cent inference economics (~$5.39 per 10,000 investigations), and zero closed-model vendor lock-in.
+- **ICP:** Mid-market & enterprise multi-property hotel groups (5–100 properties (initial ICP hypothesis; size and willingness to pay require customer validation)) using Opera/Mews PMS, Micros POS, and USALI accounting.
+- **Why Open-Weight on Nebius Wins Enterprise Deals:** Open-weight deployment can offer provider choice and more control over model selection. Data residency, contractual protections and total cost must be validated for each customer deployment; the current demo does not establish enterprise compliance or willingness to pay.
 - **Expansion Path:** Read-only USALI & PMS/POS connectors → daily GOPPAR variance monitoring → group-wide CFO & GM profit governance platform.
