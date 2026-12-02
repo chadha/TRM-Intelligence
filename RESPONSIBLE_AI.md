@@ -8,7 +8,7 @@ TRM Intelligence is engineered for enterprise hospitality finance where hallucin
 
 - **Clear Disclosure:** All financial ledgers, departmental P&Ls, OTA channel breakdowns, F&B outlet margins, and historical recovery pilots represent a **deterministic synthetic hotel portfolio** (**Aurelia Hospitality Group**, 5 European properties, 13 months `2025-10`–`2026-10`, seed `20261001`).
 - **Always-Visible UI Notice:** A persistent disclosure banner at the top of the application explicitly labels the dataset as synthetic (`Synthetic Demo Dataset · Seed 20261001`) so no stakeholder mistakes demonstration figures for audited production books.
-- **Clear Separation of Forecast and Observation:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 verified realized`) and **Observed Post-Close Realized Profit** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
+- **Clear Separation of Forecast and Observation:** All post-implementation profit impact measurements distinguish strictly between **Forecast** (`PROPOSED` / `APPROVED`, `€0 verified realized`) and **Observed Post-Close Financial Variance** (`MEASURED`, backed by explicit closed-period ledger references such as `GL-MUC-2026-08..10-ROOMS`).
 
 ---
 
@@ -18,7 +18,7 @@ TRM Intelligence is a **decision-support system**, never an autonomous financial
 - **No Silent Execution:** The AI can investigate anomalies, quantify estimated profit impact, surface adversarial counter-risks, and rank actions—but it **cannot** alter OTA parity, change restaurant prices, modify housekeeping schedules, or commit budget without an explicit human decision.
 - **Structured Executive Approval Gate:** Authorized roles (**General Manager**, **Group Revenue Manager**, **Finance Director**) must explicitly **Approve**, **Modify**, **Defer**, or **Reject** each proposed opportunity with rationale notes (`POST /api/opportunities/:id/decision`).
 - **Closed-Loop Accountability:** Post-implementation outcomes (`POST /api/opportunities/:id/record-outcome`) record observed post-close profit vs. forecast variance so management can audit whether AI-assisted recommendations delivered real value.
-- **Immutable Audit Trail:** Every AI investigation, approval, rejection, post-close measurement, and evaluation run writes an append-only timestamped record within the running prototype process (`GET /api/audit-logs`) capturing actor, role, action type, entity ID, and summary.
+- **Append-Only Prototype Audit Trail:** Every AI investigation, approval, rejection, post-close measurement, and evaluation run writes an append-only timestamped record within the running prototype process (`GET /api/audit-logs`) capturing actor, role, action type, entity ID, and summary.
 
 ---
 
