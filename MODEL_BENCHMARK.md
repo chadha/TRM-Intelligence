@@ -94,11 +94,11 @@ This is a small, deterministic prototype benchmark. Results describe performance
 
 ---
 
-## 4. Honest Key Findings & Trade-Offs
+## 4. Observed Key Findings & Trade-Offs
 
 1. **Superior Root-Cause Reliability Over Larger Open Baseline:** On identical Nebius Token Factory infrastructure, `Qwen/Qwen3-30B-A3B-Instruct-2507` achieved **100% root-cause accuracy (5/5)** vs. **60% (3/5)** for `openai/gpt-oss-120b` (which missed required causal clusters on `BENCH-02` and `BENCH-04`), while generating ~50% fewer verbose output tokens (~767 vs. ~1,583 avg output tokens).
 2. **Compelling Enterprise Unit Economics:** `Qwen/Qwen3-30B-A3B-Instruct-2507` costs **$0.000539 per full executive investigation**—**2.55x cheaper** than `openai/gpt-oss-120b` ($0.001375) and **6.73x cheaper** than `gemini-4-hydrogen` on its completed call ($0.003625). For a 50-hotel group running 10,000 investigations/month, inference costs ~$5.39/month vs. ~$36.25/month on the closed API.
-3. **Production Availability & Quota Independence:** Both Nebius Token Factory arms achieved **0% failure rate (10/10 combined)** in this five-case run. The closed Gemini arm had **80% call failures** in this run, caused by one upstream 503 and three free-tier 429 quota responses; this is an observed service/quota result, not evidence that the underlying model is intrinsically unreliable.
+3. **Observed Request Success in This Run:** Both Nebius Token Factory arms achieved **0% failure rate (10/10 combined)** in this five-case run. The closed Gemini arm had **80% call failures** in this run, caused by one upstream 503 and three free-tier 429 quota responses; this is an observed service/quota result, not evidence that the underlying model is intrinsically unreliable.
 4. **Honest Trade-Offs Observed:**
    - `Qwen/Qwen3-30B-A3B-Instruct-2507` had slightly higher avg latency (`14.38 s`) than `openai/gpt-oss-120b` (`12.13 s`) and `gemini-4-hydrogen` (`9.59 s` on `BENCH-05`).
    - On multi-property / multi-department questions (`BENCH-01` & `BENCH-02`), `Qwen3-30B-A3B` prioritized the highest-impact opportunities (100% precision, 89.33% recall) rather than enumerating secondary lower-impact opportunities (whereas `gpt-oss-120b` hit 100% recall).
