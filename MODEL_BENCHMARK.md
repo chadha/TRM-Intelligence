@@ -46,11 +46,11 @@ This is a small, deterministic prototype benchmark. Results describe performance
 | **Provider / Mode** | `NEBIUS_TOKEN_FACTORY` | `NEBIUS_TOKEN_FACTORY` | `GEMINI_BASELINE` | `DETERMINISTIC_FALLBACK` |
 | **Execution Status** | `COMPLETED` (5/5) | `COMPLETED` (5/5) | `PARTIAL_ERROR` (1/5)* | `COMPLETED` (5/5) |
 | **Root-Cause Accuracy** | **100%** | 60% | 1/1 completed: 100%* | 100% |
-| **Financial Explanation Correctness** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
-| **Evidence Coverage** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
-| **Opportunity Precision** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
-| **Opportunity Recall** | **89.33%** | **100%** | 20%* (100% on 1/1 ok) | 100% |
-| **Structured Output Validity** | **100%** | 100% | 20%* (100% on 1/1 ok) | 100% |
+| **Financial Explanation Correctness** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
+| **Evidence Coverage** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
+| **Opportunity Precision** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
+| **Opportunity Recall** | **89.33%** | **100%** | 1/1 completed: 100%* | N/A (fallback) |
+| **Structured Output Validity** | **100%** | 100% | 1/1 completed: 100%* | 100% (fallback schema) |
 | **Avg Latency** | 14,382 ms | **12,127 ms** | 9,592 ms on the one completed call† | 1.6 ms |
 | **p95 Latency** | 15,670 ms | **15,445 ms** | 9,592 ms | 2 ms |
 | **Avg Cost / Investigation** | **$0.000539** | $0.001375 | $0.003625‡ | $0.000000 |
