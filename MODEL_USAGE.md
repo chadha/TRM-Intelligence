@@ -29,7 +29,7 @@ All live AI investigations attempt server-side inference through **Nebius Token 
 - **Why Selected:**
   - **100% root-cause accuracy** and **100% structured Zod schema validity** across all 5 ground-truth benchmark scenarios (`BENCH-RUN-500528`).
   - **0% failure rate** on Nebius Token Factory serverless endpoints.
-  - **Ultra-low unit economics:** Average **$0.000539 per investigation** (~2.55x cheaper than `openai/gpt-oss-120b` on Nebius and ~6.73x cheaper than `gemini-4-hydrogen` on succeeded calls).
+  - **Ultra-low unit economics:** Average **$0.000539 per investigation** (~2.55x lower observed inference cost than `openai/gpt-oss-120b` on Nebius; Gemini cost comparison is limited to one successful call and is not statistically robust).
   - **Open-weight sovereignty & auditability:** Multi-property hotel groups handling sensitive P&L and payroll data benefit from open-weight models deployable on European cloud infrastructure (Nebius) without closed-model lock-in.
 
 ### B. Secondary Open Model Baseline (Benchmark Arm Only)
