@@ -45,7 +45,7 @@ This is a small, deterministic prototype benchmark. Results describe performance
 |---|---|---|---|---|
 | **Provider / Mode** | `NEBIUS_TOKEN_FACTORY` | `NEBIUS_TOKEN_FACTORY` | `GEMINI_BASELINE` | `DETERMINISTIC_FALLBACK` |
 | **Execution Status** | `COMPLETED` (5/5) | `COMPLETED` (5/5) | `PARTIAL_ERROR` (1/5)* | `COMPLETED` (5/5) |
-| **Root-Cause Accuracy** | **100%** | 60% | 1/1 completed: 100%* | 100% |
+| **Root-Cause Accuracy** | **100%** | 60% | 1/1 completed: 100%* | N/A (fallback) |
 | **Financial Explanation Correctness** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
 | **Evidence Coverage** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
 | **Opportunity Precision** | **100%** | 100% | 1/1 completed: 100%* | N/A (fallback) |
@@ -53,7 +53,7 @@ This is a small, deterministic prototype benchmark. Results describe performance
 | **Structured Output Validity** | **100%** | 100% | 1/1 completed: 100%* | 100% (fallback schema) |
 | **Avg Latency** | 14,382 ms | **12,127 ms** | 9,592 ms on the one completed call† | 1.6 ms |
 | **p95 Latency** | 15,670 ms | **15,445 ms** | 9,592 ms | 2 ms |
-| **Avg Cost / Investigation** | **$0.000539** | $0.001375 | $0.003625‡ | $0.000000 |
+| **Observed Cost / Successful Investigation** | **$0.000539** | $0.001375 | $0.003625‡ (one successful call) | $0.000000 |
 | **Failure Rate** | **0%** | **0%** | **80%** (4/5 failed)* | **0%** |
 | **Pricing Reference** | $0.10/1M in · $0.30/1M out | $0.15/1M in · $0.60/1M out | $0.50/1M in · $3.00/1M out | Pure TypeScript engine |
 
@@ -102,7 +102,7 @@ This is a small, deterministic prototype benchmark. Results describe performance
 4. **Honest Trade-Offs Observed:**
    - `Qwen/Qwen3-30B-A3B-Instruct-2507` had slightly higher avg latency (`14.38 s`) than `openai/gpt-oss-120b` (`12.13 s`) and `gemini-4-hydrogen` (`9.59 s` on `BENCH-05`).
    - On multi-property / multi-department questions (`BENCH-01` & `BENCH-02`), `Qwen3-30B-A3B` prioritized the highest-impact opportunities (100% precision, 89.33% recall) rather than enumerating secondary lower-impact opportunities (whereas `gpt-oss-120b` hit 100% recall).
-   - The deterministic engine baseline hits 100% in `1.6 ms` at `$0.00`, confirming our safety floor—but cannot synthesize free-form ad-hoc GM follow-ups, nuanced executive framing, or open-ended adversarial risk narratives the way `Qwen3-30B-A3B` does.
+   - The deterministic synthesizer is a non-LLM safety fallback. It is not a like-for-like reasoning competitor; its reasoning-quality metrics are N/A.
 
 ---
 
