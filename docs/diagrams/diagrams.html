@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+  README diagrams, same visual style as docs/hero (after github.com/cathrynlavery/diagram-design, MIT).
+  diagrams.html?d=business   diagrams.html?d=agents   add &theme=light for the light version.
+  Figures: October 2026, synthetic data (seed 20261001), from FinancialIntelligenceEngine and DecisionGovernanceStore.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TRM Intelligence diagrams</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#0d0d0d; --ink:#f2f2f0; --muted:#a3a3a0; --line:#6f6f6c; --accent:#e0774a; }
+  :root[data-theme=light] { --paper:#f5f5f3; --ink:#1c1c1b; --muted:#5d5d5a; --line:#8d8d8a; --accent:#bf4520; }
+  body { margin:0; background:var(--paper); }
+  svg { display:block; width:1200px; height:660px; }
+  .title { font:400 42px 'Instrument Serif',Georgia,serif; fill:var(--ink); }
+  .name { font:500 19px Geist,sans-serif; fill:var(--ink); }
+  .sub { font:400 14px 'Geist Mono',monospace; fill:var(--muted); }
+  .lab { font:500 13px 'Geist Mono',monospace; letter-spacing:.04em; fill:var(--muted); }
+  .box { fill:var(--paper); stroke:var(--ink); stroke-width:1.4; }
+  .group { fill:none; stroke:var(--line); stroke-dasharray:5 5; }
+  .flow { fill:none; stroke:var(--ink); stroke-width:1.4; marker-end:url(#arrow); }
+  .plain { marker-end:none; } .dash { stroke-dasharray:6 5; }
+  .focal .box { stroke:var(--accent); } .focal .name, .focal .sub { fill:var(--accent); }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+
+const text = (x, y, cls, s, anchor = 'start') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
+const flow = (d, cls = '') => `<path class="flow ${cls}" d="${d}"/>`;
+// A box with a name and any number of sublabel lines, left aligned.
+const node = (x, y, w, h, name, subs = [], focal = false) => {
+  const top = y + (h - (19 + subs.length * 21)) / 2 + 16;
+  return `<g class="${focal ? 'focal' : ''}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>${text(x + 14, top, 'name', name)}${subs.map((s, i) => text(x + 14, top + 22 + i * 21, 'sub', s)).join('')}</g>`;
+};
+
+function business() {
+  let s = text(40, 66, 'title', 'From hotel data to measured profit');
+  // sources
+  s += text(40, 122, 'lab', 'HOTEL DATA');
+  [['Rooms and bookings', 'PMS, CRS'], ['Food and bars', 'POS'], ['Staffing', 'WFM'], ['Accounting', 'ERP']].forEach(([n, d], i) => {
+    const y = 140 + i * 92;
+    s += flow(`M250 ${y + 35}H280`, 'plain') + node(40, y, 210, 70, n, [d]);
+  });
+  s += flow('M280 175V451', 'plain') + flow('M280 205H317');
+  // decision loop
+  s += text(320, 122, 'lab', 'TRM INTELLIGENCE') + text(980, 122, 'lab', 'MANAGEMENT');
+  s += flow('M500 205H537') + flow('M720 205H757') + flow('M940 205H977') + flow('M1070 270V377') + flow('M980 445H943') + flow('M720 445H418Q410 445 410 437V273', 'dash');
+  s += text(1058, 330, 'lab', 'ACTION', 'end') + text(565, 433, 'lab', 'NEXT MONTHLY CLOSE', 'middle');
+  s += node(320, 140, 180, 130, 'Detect', ['Occupancy +6.2 pts', 'GOPPAR -6.75%']);
+  s += node(540, 140, 180, 130, 'Explain', ['Commissions,', 'waste, overtime']);
+  s += node(760, 140, 180, 130, 'Recommend', ['5 ranked actions', '&#8364;167k/month est.']);
+  s += node(980, 140, 180, 130, 'Approve', ['A manager decides', 'on every action'], true);
+  s += node(980, 380, 180, 130, 'Hotel acts', ['Outside the app,', 'by hotel teams']);
+  s += node(720, 380, 220, 130, 'Measure', ['&#8364;45.5k observed vs', '&#8364;58.5k forecast']);
+  // notes
+  s += `<path d="M40 566H1160" stroke="var(--line)"/>`;
+  s += text(40, 598, 'sub', 'Users: General Manager, Group Revenue Manager, Finance Director. Property Viewer is read-only.');
+  s += text(40, 624, 'sub', 'Synthetic data, October 2026. Measure covers Munich and Zurich closed months. Source systems are not connected live.');
+  return s;
+}
+
+function agents() {
+  const X = [240, 480, 720, 960], W = 200, H = 76, r1 = 110, r2 = 330;
+  let s = text(40, 66, 'title', 'How the eight agents investigate');
+  // sequence
+  s += flow(`M200 ${r1 + 38}H237`);
+  for (let i = 0; i < 3; i++) s += flow(`M${X[i] + W} ${r1 + 38}H${X[i + 1] - 3}`) + flow(`M${X[i + 1]} ${r2 + 38}H${X[i] + W + 3}`);
+  s += flow(`M1130 ${r1 + H}V${r2 - 3}`) + flow(`M240 ${r2 + 38}H203`);
+  // tools
+  s += flow('M340 230V189', 'dash') + flow('M580 230V189', 'dash') + flow('M820 230V189', 'dash') + flow('M1030 230V189', 'dash') + flow('M580 286V327', 'dash');
+  s += text(592, 313, 'lab', 'VERIFIED FACTS');
+  s += node(240, 230, W, 56, 'Policy search', ['RAG knowledge base']);
+  s += node(480, 230, 610, 56, 'Financial engine', ['all KPIs, calculated in code and read by the agents']);
+  // agents
+  const A = [['1 Supervisor', 'scope and policies'], ['2 Revenue', 'KPIs and channels'], ['3 Profitability', 'hotels, departments'], ['4 Root cause', 'anomalies and waste'],
+    ['5 Opportunity', 'top open actions'], ['6 Risk challenge', 'tests assumptions'], ['7 Decision', 'writes the brief'], ['8 Impact', 'forecast vs observed']];
+  A.forEach(([n, d], i) => s += i < 4 ? node(X[i], r1, W, H, n, [d]) : node(X[7 - i], r2, W, H, n, [d]));
+  s += node(40, r1, 160, H, 'Question', ['plain language']);
+  s += node(40, r2, 160, H, 'Approval', ['a person decides'], true);
+  // after approval
+  s += flow(`M120 ${r2 + H}V477`) + node(40, 480, 160, H, 'Decision store', ['and audit log']);
+  // model cascade
+  s += `<rect class="group" x="460" y="462" width="720" height="112" rx="8"/>`;
+  s += flow(`M560 ${r2 + H}V459`, 'dash') + flow(`M600 462V${r2 + H + 3}`, 'dash') + text(548, 440, 'lab', 'FACTS', 'end') + text(612, 440, 'lab', 'BRIEF');
+  s += flow('M680 518H717') + flow('M920 518H957');
+  s += node(480, 480, W, H, 'Nebius', ['Qwen, first choice']) + node(720, 480, W, H, 'Gemini', ['if Nebius fails']) + node(960, 480, W, H, 'No model', ['text built in code']);
+  // notes
+  s += `<path d="M40 600H1160" stroke="var(--line)"/>`;
+  s += text(40, 632, 'sub', 'Only step 7 calls a language model. No agent can approve an action. Dashed lines carry data.');
+  return s;
+}
+
+const views = {
+  business: [business, 'Business flow: hotel data is used to detect, explain and recommend; a manager approves, the hotel acts, and results are measured at the next monthly close.'],
+  agents: [agents, 'Agentic flow: a question passes through eight agents that read the financial engine and policies; step 7 uses Nebius, then Gemini, then code; a person approves.'],
+};
+const [draw, label] = views[q.get('d')] || views.business;
+document.body.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1200 660" role="img" aria-label="${label}">
+  <defs><marker id="arrow" viewBox="0 0 10 8" refX="8" refY="4" markerWidth="10" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 4L0 8Z" fill="var(--ink)"/></marker></defs>
+  ${draw()}</svg>`);
+</script>
+</body>
+</html>

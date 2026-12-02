@@ -3,60 +3,208 @@
   <img alt="TRM Intelligence in three layers: hotel revenue flowing to GOP, the 8-agent investigation ending in human approval, and the system architecture" src="docs/hero/hero-light.png">
 </picture>
 
-# TRM Intelligence — Total Revenue Management & Profit Intelligence Platform
+# TRM Intelligence
 
-**Team:** `team_SoloSpark`  
-**Product Promise:** Turn fragmented multi-property hotel data into explainable, prioritized, and measurable financial decisions.
+**Find out why a hotel group is busier but less profitable, decide what to do, and check whether it worked.**
 
-TRM Intelligence is an enterprise decision-support SaaS platform built for hotel General Managers, Group Revenue Managers, and Finance Directors overseeing multi-property hotel groups. It combines a deterministic USALI-aligned financial calculation engine, a structured Agentic RAG policy layer, an 8-stage investigation workflow using Qwen (`Qwen/Qwen3-30B-A3B-Instruct-2507`) through Nebius Token Factory as the primary reasoning model, with Gemini (`gemini-4-hydrogen`) as a secondary fallback, human-in-the-loop approval gates, and a 23-scenario ground-truth evaluation harness.
+[![Live demo](https://img.shields.io/badge/live_demo-open-bf4520?style=flat-square)](https://trm-intelligence-production.up.railway.app/)
+![TypeScript](https://img.shields.io/badge/TypeScript-555555?style=flat-square)
+![React 19](https://img.shields.io/badge/React-19-555555?style=flat-square)
+![Express](https://img.shields.io/badge/Express-4-555555?style=flat-square)
 
----
+**[Open the live demo](https://trm-intelligence-production.up.railway.app/)** · [Product case](#why-it-matters) · [How it works](#how-it-works) · [Model results](#why-this-model) · [Glossary](#glossary) · [Quick start](#quick-start) · [Documentation](#documentation)
 
-## Key Capabilities Implemented
+TRM Intelligence is a decision-support prototype for General Managers, Group Revenue Managers and Finance Directors who run several hotels. TRM stands for Total Revenue Management. New to hotel abbreviations? Start with the [glossary](#glossary).
 
-1. **Group Command Center** — Unified multi-property executive view of Total Revenue, GOP, Operating Profit, GOPPAR, RevPAR, NRevPAR, TRevPAR, and Occupancy with MoM & YoY deltas, 13-month Occupancy vs. GOPPAR divergence chart, departmental breakdown, property comparison table, automated financial alerts, and ranked profit recovery opportunities.
-2. **Profitability Intelligence** — Filterable by hotel, reporting period (13 months: Oct 2025 – Oct 2026), and department. Explicitly separates Revenue, Gross Profit, Departmental Profit, GOP, Operating Profit, and Operating Cash Flow Proxy, alongside channel commission audits and F&B outlet COGS/waste diagnostics.
-3. **AI Investigation Center (Flagship)** — Natural-language investigation orchestrating 8 specialized agents (`TRM Supervisor` → `Revenue Analyst` → `Profitability Analyst` → `Root Cause Investigator` → `Opportunity Analyst` → `Risk and Challenge Analyst` → `Decision Analyst` → `Impact Evaluator`) with step-by-step tool traces, traceable deterministic formulas, adversarial stress checks, and RAG policy citations.
-4. **Opportunity Center** — Ranked interventions scored by estimated monthly/annualized GOP impact, confidence, effort, risk, and time to realization, complete with calculation assumptions, risks, and GM approval controls.
-5. **Decision & Impact Center** — Executive authorization queue enforcing human approval gates and RBAC, Forecast vs. Observed ledger comparison (showing €0 observed post-implementation on pending actions until post-close data exists), synthetic post-implementation period-close recording, and an append-only audit log held in memory for the lifetime of the running prototype process.
-6. **Evaluation Center** — Live 23-scenario evaluation suite covering all 10 required test categories using deterministic arithmetic and guardrail checks (never relying solely on LLM judges for financial math), plus data quality reconciliation checks and honest interface-ready connector definitions.
+Built by `team_SoloSpark`.
 
----
+## The problem
 
-## Honest Scope & Synthetic Data Disclosure
+In the October 2026 demo data, the hotels are fuller and revenue is up, yet profit per available room (GOPPAR) is down:
 
-- **Synthetic Data Only:** All 5 hotel properties (*Aurelia Hospitality Group*: Berlin Mitte, Munich Maximilian, Zurich Lakeview, Vienna Ring, Amsterdam Canal) and 13 reporting months (`2025-10` to `2026-10`) are generated reproducibly by `src/server/data/syntheticDataset.ts` (seed `20261001`).
-- **No Fake External Integrations:** Live PMS, POS, ERP, WFM, and CRS connectors are not simulated; typed connector contracts are defined in `src/server/data/connectors.ts` ready for future enterprise deployment.
-- **Decision-Support Only:** Autonomous pricing or ledger mutations are disabled by design. Every operational action requires explicit executive approval.
+| Occupancy | Total revenue | GOPPAR |
+| :---: | :---: | :---: |
+| 80.72% | €7.53M | €82.78 |
+| **+6.21 pts** on last month | **+10.63%** on last month | **-6.75%** on last month |
 
----
+The causes sit in different systems: booking commissions, kitchen waste and agency overtime. TRM Intelligence brings them together and ranks what to do next.
 
-## Executive Demonstration Walkthrough
+[![Group Command Center showing revenue and occupancy up while GOPPAR is down](docs/screenshots/command-center.png)](https://trm-intelligence-production.up.railway.app/)
 
-**Opening Hook:**  
-*"Your hotel group is growing occupancy and revenue, but profitability is declining. Which property is responsible, why is it happening, and what should you do?"*
+## Why it matters
 
-1. **Group Command Center (0:00 – 0:30):** Show October 2026 metrics for Aurelia Hospitality Group. Point out Occupancy up **+6.21 pts MoM** and Total Revenue up, while **Group GOPPAR declined** — immediately highlighted in the 13-month divergence chart and the property comparison table pointing to **Hotel Berlin Mitte**.
-2. **Profitability Anomaly Discovery (0:30 – 0:55):** Click *Hotel Berlin Mitte* or open **Profitability Intelligence** to expose the USALI waterfall, showing distribution cost ratio surging to 13.7% and F&B departmental margin collapsing to 7.2% despite higher occupancy.
-3. **AI Investigation Center (0:55 – 1:40):** Click **Investigate Root Cause** to run the flagship prompt across all 8 agents. Walk through the step-by-step execution trace: Revenue Analyst proves OTA mix jumped to 56% (22.4% Booking.com booster), Root Cause Investigator cites F&B 38.6% COGS + 5.6% waste + 640 agency hours, and Risk & Challenge Analyst stress-tests a -3.5 pt occupancy downside scenario.
-4. **Opportunity Center & GM Approval (1:40 – 2:20):** Click **Review & Decide** on `OPP-BER-001` (Deactivate Unapproved OTA Boosters) or `OPP-BER-002` (F&B Re-Pricing & Waste Controls). Review assumptions, policy breaches (`KB-POL-001`, `KB-POL-002`), and click **Approve Action** as General Manager (demonstrate switching to *Property Viewer* role to show RBAC blocking unauthorized approvals).
-5. **Decision & Impact + Evaluation Center (2:20 – 3:00):** Open **Decision & Impact** to show observed post-implementation baseline comparisons for Munich & Zurich alongside the honest **€0 (Pending)** state for newly approved Berlin actions (optionally record a synthetic Nov 2026 period close to demonstrate variance tracking). Finish on **Evaluation Center** showing 23/23 deterministic and governance tests passing.
+**Who it is for:** groups running several full-service hotels. The General Manager is the main user, alongside revenue and finance leaders.
 
-**Closing Line:**  
-**TRM Intelligence turns hotel data into explainable decisions and measurable profit improvement.**
+**What it answers:**
 
----
+| Question | Answer in the demo data |
+| :--- | :--- |
+| Where are we losing profit? | Mostly Hotel Berlin Mitte, where GOPPAR fell 38% in a month |
+| Why? | Booking commissions, kitchen waste and agency overtime |
+| Which areas underperform? | Profit and loss by hotel and by six departments |
+| What could we recover? | Five ranked actions, estimated at €167k per month |
+| What should we do next? | A decision brief, with each action left to a manager |
+| Did it work? | Observed results compared with forecast after month-end |
 
-## Documentation Index
+**Where it could go:** the same accounting structure (USALI) is used across the hotel industry, so the approach could extend to regional and global chains. Time saved and willingness to pay are still assumptions to test with hotel groups.
 
-- `GLOSSARY.md` — Plain-language meanings of the business abbreviations
-- `ARCHITECTURE.md` — System design, runtime stack trade-offs, and layer separation
-- `PRODUCT_SPEC.md` — Personas, workflows, and functional requirements
-- `DOMAIN_MODEL.md` — Canonical hospitality entities and relationships
-- `DATA_DICTIONARY.md` — Table fields, types, units, and lineage rules
-- `KPI_DEFINITIONS.md` — Exact USALI formulas, units, and accounting boundaries
-- `AGENT_CONTRACTS.md` — 8-agent typed input/output contracts and tool permissions
-- `BOOK_TO_PRODUCT_MAPPING.md` — Explicit mapping from *Building AI Agents for Finance* and *Accel AI Innovate: Berlin*
-- `EVALUATION.md` — 23-scenario evaluation framework and metrics
-- `SECURITY.md` — Multi-tenancy, RBAC, secrets, audit trails, and prototype limitations
-- `IMPLEMENTATION_PLAN.md` — Build phases and verification checklist
+Read the [full product case](SUBMISSION.md).
+
+## Try it
+
+The [live demo](https://trm-intelligence-production.up.railway.app/) needs no login and uses only synthetic data.
+
+1. **Group Command Center:** see occupancy rise while GOPPAR falls.
+2. **AI Investigation Center:** ask why profitability declined and follow the eight steps.
+3. **Opportunity Center:** review `OPP-BER-001` and approve it.
+4. **Decision & Impact:** compare forecast with observed results.
+5. Switch the role to **Property Viewer:** it sees only Berlin and cannot approve anything.
+
+When last checked on 2 December 2026, the live demo had no model API key configured. Investigations there use the built-in deterministic text, not a live language model. For a timed walkthrough, see the [90-second demo script](DEMO_SCRIPT.md).
+
+## What it does
+
+| Screen | What you can do |
+| :--- | :--- |
+| **Group Command Center** | Compare five hotels and spot profit problems |
+| **Profitability Intelligence** | Trace revenue to profit by hotel, month and department |
+| **AI Investigation Center** | Ask a question and get a cited explanation |
+| **Opportunity Center** | Compare actions by impact, confidence, effort and risk |
+| **Decision & Impact** | Approve actions and compare forecast with observed results |
+| **Evaluation Center** | Run the 23 checks and the model benchmark |
+
+## How it works
+
+### Business flow
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/business-dark.png">
+  <img alt="Business flow: hotel data is used to detect, explain and recommend; a manager approves, the hotel acts, and results are measured at the next monthly close" src="docs/diagrams/business-light.png">
+</picture>
+
+### Agentic flow
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/agents-dark.png">
+  <img alt="Agentic flow: a question passes through eight agents that read the financial engine and policies; step 7 uses Nebius, then Gemini, then code; a person approves" src="docs/diagrams/agents-light.png">
+</picture>
+
+Three design rules:
+
+- **Code does the maths.** The [financial engine](src/server/engine/financialEngine.ts) calculates every KPI. The language model only explains verified figures.
+- **People decide.** No agent can approve an action, and an action cannot be marked as implemented before approval.
+- **Forecasts are not results.** An action shows no observed profit until figures from a closed month are recorded.
+
+## Why this model
+
+The main model is the open-weight `Qwen/Qwen3-30B-A3B-Instruct-2507`, served by Nebius Token Factory. It was compared with a larger open model on the same five synthetic cases:
+
+| Result | Qwen3 30B | gpt-oss-120b |
+| :--- | ---: | ---: |
+| Correct root cause | **5 of 5** | 3 of 5 |
+| Cost per investigation | **$0.000539** | $0.001375 |
+| Valid structured output | 100% | 100% |
+| Relevant actions found | 89.33% | **100%** |
+| Average response time | 14.4 s | **12.1 s** |
+
+Qwen found the cause more often at 2.55 times lower cost, but was slower and missed some actions. Gemini completed only one of five cases because of quota and availability errors, so it is not ranked here. Five cases are too few to prove general accuracy. See the [method and full results](MODEL_BENCHMARK.md).
+
+## Glossary
+
+| Term | In plain language |
+| :--- | :--- |
+| **TRM** | Total Revenue Management: revenue from the whole hotel, not only rooms |
+| **Occupancy** | Share of available rooms that were sold |
+| **ADR** | Average price of a room that was sold |
+| **RevPAR** | Room revenue per available room |
+| **TRevPAR** | Revenue from all departments per available room |
+| **GOP** | Gross Operating Profit: what remains after operating costs |
+| **GOPPAR** | GOP per available room, used to compare hotels |
+| **OTA** | Online travel agency, such as Booking.com, which charges commission |
+| **F&B** | Food and beverage |
+| **USALI** | Standard accounting layout for hotels |
+
+The [full glossary](GLOSSARY.md) explains 51 terms, with an A–Z index.
+
+## Quick start
+
+You need [Bun](https://bun.sh) and Node.js 20.19+ or 22.12+. Install with Bun: plain `npm install` currently fails because the pinned `esbuild` version conflicts with Vite 8.
+
+```bash
+git clone https://github.com/chadha/TRM-Intelligence.git
+cd TRM-Intelligence
+bun install
+bun run dev
+```
+
+Open <http://localhost:3000>. No API key is required: without one, investigations use deterministic text.
+
+### Use a live model
+
+Copy `.env.example` to `.env`, then set the keys you have:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `NEBIUS_API_KEY` | Primary model, through Nebius Token Factory |
+| `NEBIUS_MODEL` | Optional. Defaults to `Qwen/Qwen3-30B-A3B-Instruct-2507` |
+| `GEMINI_API_KEY` | Optional fallback if Nebius is missing or fails |
+| `PORT` | Optional. Defaults to `3000` |
+
+Keys stay on the server. Never commit `.env` or prefix a key with `VITE_`.
+
+### Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `bun run dev` | Start the API and web app for development |
+| `bun run lint` | Check types |
+| `bun run build` | Build the web app into `dist/` |
+| `bun run start` | Serve the production build |
+| `bun run benchmark` | Compare models; needs API keys and may incur cost |
+
+Railway builds and starts the app using [railway.json](railway.json).
+
+## Quality checks
+
+The Evaluation Center runs **23 scenarios** covering financial maths, anomaly detection, evidence and access rules. All 23 passed on the live demo on 2 December 2026.
+
+Other safeguards: model output is checked against a strict schema, API keys stay on the server, and the server blocks access to hotels outside a user's role.
+
+## Project structure
+
+```text
+server.ts              Express API and web server
+src/client/            React screens
+src/server/agents/     Eight-step investigation
+src/server/engine/     Financial calculations
+src/server/llm/        Nebius and Gemini calls
+src/server/rag/        Policy and knowledge search
+src/server/governance/ Decisions and audit log
+src/server/security/   Roles and property access
+src/server/evaluation/ Scenarios and model benchmark
+src/server/data/       Synthetic data and connector interfaces
+src/shared/            Shared types
+docs/                  Images and diagram sources
+```
+
+## Prototype limits
+
+- **Synthetic data only.** Five fictional hotels and 13 months (October 2025 to October 2026), generated with seed `20261001`.
+- **No live hotel systems.** PMS, POS, ERP, WFM and CRS connectors are interfaces only.
+- **No real login.** The role switcher uses request headers that anyone can change. Do not enter real customer data.
+- **No database.** Decisions and the audit log reset when the server restarts.
+- **Estimates are not guarantees.** The €167k per month is a scenario estimate. Across the two measured actions, €45.5k was observed against €58.5k forecast: Munich met its forecast and Zurich did not. A before-and-after comparison does not prove cause.
+
+See [SECURITY.md](SECURITY.md) and [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) for what production use would require.
+
+## Documentation
+
+| Topic | Documents |
+| :--- | :--- |
+| **Start here** | [Glossary](GLOSSARY.md) · [Product spec](PRODUCT_SPEC.md) · [Architecture](ARCHITECTURE.md) |
+| **Business** | [Revenue model](HOSPITALITY_REVENUE_MODEL.md) · [Business rules](TRM_BUSINESS_RULES.md) · [Domain knowledge](DOMAIN_KNOWLEDGE.md) · [Book mapping](BOOK_TO_PRODUCT_MAPPING.md) |
+| **Data and KPIs** | [KPI definitions](KPI_DEFINITIONS.md) · [Financial formulas](KPI_AND_FINANCIAL_FORMULAS.md) · [Domain model](DOMAIN_MODEL.md) · [Data dictionary](DATA_DICTIONARY.md) |
+| **Agents and models** | [Agent design](AGENT_DESIGN.md) · [Agent contracts](AGENT_CONTRACTS.md) · [Model usage](MODEL_USAGE.md) · [Model benchmark](MODEL_BENCHMARK.md) |
+| **Quality and safety** | [Evaluation](EVALUATION.md) · [Evaluation framework](EVALUATION_FRAMEWORK.md) · [Security](SECURITY.md) · [Responsible AI](RESPONSIBLE_AI.md) |
+| **Delivery** | [Deployment](DEPLOYMENT.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Acceptance report](FINAL_ACCEPTANCE_REPORT.md) |
+| **Product case** | [Full product case](SUBMISSION.md) · [Evidence map](HACKATHON_JUDGING_EVIDENCE.md) · [Pitch outline](PITCH_DECK_OUTLINE.md) · [Demo script](DEMO_SCRIPT.md) |
