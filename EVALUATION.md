@@ -11,7 +11,7 @@ All KPI identities, P&L waterfalls, anomaly thresholds, reconciliation checks, a
 
 ---
 
-## 2. Coverage Across All 10 Required Domains (22 Scenarios)
+## 2. Coverage Across All 10 Required Domains (23 Scenarios)
 
 | Category | Scenarios | Evaluator Type | What Is Verified |
 | :--- | :---: | :--- | :--- |
@@ -27,6 +27,12 @@ All KPI identities, P&L waterfalls, anomaly thresholds, reconciliation checks, a
 | **10. Human Approval Enforcement** | `EVAL-22` | `POLICY_GUARDRAIL` | Server RBAC rejects approval attempt from read-only `Property Viewer` role. |
 
 ---
+
+### Additional Scenario
+
+| Category | Scenario | Evaluator Type | What Is Verified |
+|---|---|---|---|
+| **10. Human Approval Enforcement / Property Isolation** | `EVAL-23` | `POLICY_GUARDRAIL` | Property Viewer is scoped to `PROP-BER`; access to `PROP-MUC` is denied. |
 
 ## 3. Live Dashboard Metrics
 

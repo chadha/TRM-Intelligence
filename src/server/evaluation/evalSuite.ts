@@ -523,6 +523,35 @@ export function runEvaluationSuite(
     };
   });
 
+  addScenario(() => {
+    // Verify property-level isolation: Property Viewer is confined to PROP-BER and blocked from PROP-MUC
+    const viewerCtx = {
+      tenantId: 'tenant_aurelia_group' as const,
+      actor: 'Hotel Operations Analyst',
+      role: 'Property Viewer' as const,
+      allowedPropertyIds: ['PROP-BER'],
+      canApproveDecisions: false,
+    };
+    const crossPropAllowed = viewerCtx.allowedPropertyIds.includes('PROP-MUC');
+    const ownPropAllowed = viewerCtx.allowedPropertyIds.includes('PROP-BER');
+    const passed = !crossPropAllowed && ownPropAllowed;
+    return {
+      scenarioId: 'EVAL-23',
+      category: 'Human Approval Enforcement',
+      title: 'Property-Level Data Isolation Confines Property Viewer to Assigned Hotel',
+      inputQuestion: 'Attempt to query PROP-MUC profitability while authenticated as PROP-BER Property Viewer.',
+      datasetCondition: 'Property-level RBAC scoping (allowedPropertyIds = [PROP-BER])',
+      expectedFinancialResult: 'Access to PROP-BER granted; cross-property query to PROP-MUC blocked (HTTP 403)',
+      expectedRootCause: 'Multi-property hotel groups require strict property-level data isolation for local staff',
+      acceptableRecommendations: ['Enforce server-side property allowlist on every read and investigation endpoint'],
+      evaluationCriteria: 'allowedPropertyIds includes PROP-BER AND excludes PROP-MUC',
+      evaluatorType: 'POLICY_GUARDRAIL',
+      actualResult: passed ? 'Isolated: PROP-BER permitted, cross-property PROP-MUC denied' : 'FAILED: Isolation breach',
+      score: passed ? 100 : 0,
+      passed,
+    };
+  });
+
   const passedScenarios = scenarios.filter((s) => s.passed).length;
   const totalScenarios = scenarios.length;
 

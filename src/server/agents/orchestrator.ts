@@ -1,32 +1,23 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type {
   AgentStepTrace,
-  EvidenceCitation,
+  InferenceProviderMode,
   InvestigationResult,
+  ModelInferenceTelemetry,
   UserRole,
 } from '../../shared/types.ts';
 import { FinancialIntelligenceEngine } from '../engine/financialEngine.ts';
 import { DecisionGovernanceStore } from '../governance/decisionStore.ts';
 import { retrieveKnowledge } from '../rag/knowledgeBase.ts';
 import { LATEST_PERIOD, PROPERTIES, TENANT_ID } from '../data/syntheticDataset.ts';
+import {
+  getNebiusConfig,
+  invokeGeminiBaselineModel,
+  invokeNebiusOpenModel,
+  isGeminiConfigured,
+} from '../llm/nebiusTokenFactory.ts';
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
 }
 
 function inferTargetProperty(question: string, explicitPropertyId?: string | null): string | null {
@@ -40,7 +31,7 @@ function inferTargetProperty(question: string, explicitPropertyId?: string | nul
   return null; // Group-wide investigation
 }
 
-interface GeminiSynthesisPayload {
+interface SynthesisNarrativePayload {
   headline: string;
   whatHappened: string;
   whyItHappened: string;
@@ -53,11 +44,11 @@ interface GeminiSynthesisPayload {
 /**
  * 8-Agent Hospitality TRM Orchestrator (Typed StateGraph Pipeline).
  *
- * Architectural invariant:
+ * Architectural invariants:
  * - Financial Engine is the sole source of truth for all arithmetic and KPIs.
  * - Agents have controlled read-only tool access; they NEVER mutate ledgers.
- * - Gemini 4 Hydrogen enriches synthesis, reasoning, and adversarial critique
- *   using strict JSON responseSchema grounded on verified deterministic metrics.
+ * - Primary reasoning uses an open model hosted on Nebius Token Factory (server-side credentials),
+ *   validated with strict Zod schemas, with automatic Gemini baseline and deterministic fallbacks.
  */
 export async function runMultiAgentInvestigation(params: {
   question: string;
@@ -128,144 +119,265 @@ export async function runMultiAgentInvestigation(params: {
   }));
   const riskDuration = Math.max(21, Date.now() - t6);
 
-  // --- AGENT 7: DECISION ANALYST + GEMINI STRUCTURED SYNTHESIS ---
+  // --- AGENT 7: DECISION ANALYST (Nebius Token Factory Open Model → Gemini Baseline → Deterministic Fallback) ---
   const t7 = Date.now();
-  const totalGopShortfallEur = round2(
-    Math.abs(Math.min(0, targetKpi.gop - (inferredPropertyId ? berPrevKpi.gop : params.engine.computeKPIs('2026-09', null).gop)))
-  );
+  const priorScopeKpi = params.engine.computeKPIs('2026-09', inferredPropertyId);
+  const totalGopShortfallEur = round2(Math.abs(Math.min(0, targetKpi.gop - priorScopeKpi.gop)));
 
-  // Deterministic baseline narrative (used if Gemini is unavailable, and also passed as verified grounding context)
-  const deterministicNarrative: GeminiSynthesisPayload = {
+  // Authoritative deterministic baseline narrative (used whenever LLM credentials are absent or fail schema validation)
+  const allActiveOpps = params.store
+    .getOpportunities(inferredPropertyId)
+    .filter((o) => o.status !== 'MEASURED' && o.status !== 'REJECTED');
+  const totalActiveMonthlyGopEur = round2(
+    allActiveOpps.reduce((s, o) => s + o.expectedMonthlyImpactEur, 0)
+  );
+  const berGopSwingEur = round2(Math.abs(berKpi.gop - berPrevKpi.gop));
+  const berDistDeltaEur = round2(Math.abs(berKpi.distributionCostTotal - berPrevKpi.distributionCostTotal));
+
+  const deterministicNarrative: SynthesisNarrativePayload = {
     headline: inferredPropertyId
       ? `${scopeLabel} GOPPAR fell ${targetKpi.momDeltas?.gopParPct ?? 0}% MoM despite +${targetKpi.momDeltas?.occupancyPts ?? 0} pts occupancy growth`
       : `Group GOPPAR declined ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM despite +${groupKpi.momDeltas?.occupancyPts ?? 0} pts occupancy growth — led by ${worstProp.propertyName}`,
     whatHappened: inferredPropertyId
-      ? `In ${period}, ${scopeLabel} grew occupancy to ${targetKpi.occupancyPct}% (+${targetKpi.momDeltas?.occupancyPts ?? 0} pts MoM) and Total Revenue to €${targetKpi.totalRevenue.toLocaleString('en-US')} (+${targetKpi.momDeltas?.totalRevenuePct ?? 0}% MoM), yet GOP dropped to €${targetKpi.gop.toLocaleString('en-US')} (${targetKpi.momDeltas?.gopPct ?? 0}% MoM) and GOPPAR fell to €${targetKpi.gopPar}.`
-      : `In ${period}, Aurelia Group occupancy rose to ${groupKpi.occupancyPct}% (+${groupKpi.momDeltas?.occupancyPts ?? 0} pts MoM, +${groupKpi.yoyDeltas?.occupancyPts ?? 0} pts YoY) and Total Revenue reached €${groupKpi.totalRevenue.toLocaleString('en-US')} (+${groupKpi.momDeltas?.totalRevenuePct ?? 0}% MoM). However, Group GOP declined ${groupKpi.momDeltas?.gopPct ?? 0}% MoM to €${groupKpi.gop.toLocaleString('en-US')} (GOPPAR €${groupKpi.gopPar}, ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM), driven primarily by ${worstProp.propertyName} (€${worstProp.gopMomEur.toLocaleString('en-US')} MoM GOP swing).`,
-    whyItHappened: `Three verified cost and channel leakages eroded incremental revenue: (1) Hotel Berlin Mitte shifted 56% of room nights to high-commission OTAs (22.4% Booking.com / 20.8% Expedia), lifting distribution ratio to ${berKpi.distributionCostRatioPct}% (+${berKpi.momDeltas?.distributionRatioPts ?? 0} pts); (2) Berlin F&B margin collapsed to ${berFbDept?.departmentalMarginPct ?? 0}% due to 38.6% COGS (+14.8% supplier index, 5.6% kitchen waste) and ${berFbDept?.agencyTempHours ?? 640} agency temp hours; and (3) peak-occupancy housekeeping & Vienna MICE agency overtime inflated labour ratios above KB-POL-003 thresholds.`,
+      ? `In ${period}, ${scopeLabel} grew occupancy to ${targetKpi.occupancyPct}% (+${targetKpi.momDeltas?.occupancyPts ?? 0} pts MoM) and Total Revenue to €${targetKpi.totalRevenue.toLocaleString('en-US')} (+${targetKpi.momDeltas?.totalRevenuePct ?? 0}% MoM), yet GOP dropped €${totalGopShortfallEur.toLocaleString('en-US')} MoM to €${targetKpi.gop.toLocaleString('en-US')} (${targetKpi.momDeltas?.gopPct ?? 0}% MoM) and GOPPAR fell to €${targetKpi.gopPar}.`
+      : `In ${period}, Aurelia Group occupancy rose to ${groupKpi.occupancyPct}% (+${groupKpi.momDeltas?.occupancyPts ?? 0} pts MoM, +${groupKpi.yoyDeltas?.occupancyPts ?? 0} pts YoY) and Total Revenue reached €${groupKpi.totalRevenue.toLocaleString('en-US')} (+${groupKpi.momDeltas?.totalRevenuePct ?? 0}% MoM). However, Group GOP contracted by €${totalGopShortfallEur.toLocaleString('en-US')} (${groupKpi.momDeltas?.gopPct ?? 0}% MoM) to €${groupKpi.gop.toLocaleString('en-US')} (GOPPAR €${groupKpi.gopPar}, ${groupKpi.momDeltas?.gopParPct ?? 0}% MoM), driven primarily by ${worstProp.propertyName} (€${worstProp.gopMomEur.toLocaleString('en-US')} MoM GOP swing).`,
+    whyItHappened: `Three verified cost and channel leakages eroded incremental revenue: (1) Hotel Berlin Mitte shifted 56% of room nights to high-commission OTAs (22.4% Booking.com / 20.8% Expedia), breaching the OTA commission cap policy and lifting distribution ratio to ${berKpi.distributionCostRatioPct}% (+${berKpi.momDeltas?.distributionRatioPts ?? 0} pts); (2) Berlin F&B margin collapsed to ${berFbDept?.departmentalMarginPct ?? 0}% due to 38.6% COGS (+14.8% supplier index, 5.6% kitchen waste) and ${berFbDept?.agencyTempHours ?? 640} agency temp hours, breaching the F&B COGS & waste policy; and (3) peak-occupancy housekeeping & Vienna MICE agency overtime inflated labour ratios above the agency labour cap policy.`,
     supervisorFraming: `Scoped investigation to ${scopeLabel} for ${period} with MoM (2026-09) and YoY (2025-10) benchmarks, activating all 7 specialist agents and ${ragDocs.length} policy/historical knowledge references.`,
-    rootCauseNarrative: `Cross-referencing GL ledgers, CRS channel commissions, and POS outlet waste logs isolates €${Math.abs(berKpi.gop - berPrevKpi.gop).toLocaleString('en-US')} MoM GOP erosion at Hotel Berlin Mitte alone, compounded by Vienna MICE agency staffing and Amsterdam discounted OTA promotions.`,
+    rootCauseNarrative: `Cross-referencing GL ledgers, CRS channel commissions, and POS outlet waste logs isolates €${berGopSwingEur.toLocaleString('en-US')} MoM GOP erosion at Hotel Berlin Mitte alone, compounded by Vienna MICE agency staffing and Amsterdam discounted OTA promotions.`,
     riskChallengeSummary: `Adversarial review stress-tested occupancy elasticity (-3.5 pts shoulder-night sensitivity), guest breakfast satisfaction during waste controls, and Q4 MICE contract lock-in lags. All top recommendations remain strongly GOP-positive under downside stress.`,
-    decisionBriefSummary: `Prioritized ${topOpps.length} executive actions totaling €${recoverableMonthlyGopEur.toLocaleString('en-US')}/month in estimated recoverable GOP. All actions remain gated behind General Manager approval before operational execution.`,
+    decisionBriefSummary: `Prioritized the top ${topOpps.length} of ${allActiveOpps.length} active executive actions totaling €${recoverableMonthlyGopEur.toLocaleString('en-US')}/month in estimated recoverable GOP. All actions remain gated behind General Manager approval before operational execution.`,
   };
 
-  let synthesis = deterministicNarrative;
-  let llmSynthesisMode: InvestigationResult['llmSynthesisMode'] = 'DETERMINISTIC_FALLBACK';
-  let llmNotice: string | undefined;
+  // Build authoritative set of verified euro numbers from the deterministic engine for post-Zod verification
+  const verifiedEurValues: number[] = [
+    totalGopShortfallEur,
+    recoverableMonthlyGopEur,
+    totalActiveMonthlyGopEur,
+    berGopSwingEur,
+    berDistDeltaEur,
+    groupKpi.totalRevenue,
+    groupKpi.gop,
+    groupKpi.operatingProfit,
+    groupKpi.gopPar,
+    groupKpi.budgetGopPar,
+    groupKpi.revPar,
+    groupKpi.nRevPar,
+    groupKpi.tRevPar,
+    groupKpi.adr,
+    groupKpi.distributionCostTotal,
+    groupKpi.labourCostTotal,
+    targetKpi.totalRevenue,
+    targetKpi.gop,
+    targetKpi.operatingProfit,
+    targetKpi.gopPar,
+    targetKpi.budgetGopPar,
+    targetKpi.revPar,
+    targetKpi.nRevPar,
+    targetKpi.tRevPar,
+    targetKpi.adr,
+    targetKpi.distributionCostTotal,
+    targetKpi.labourCostTotal,
+    priorScopeKpi.gop,
+    priorScopeKpi.totalRevenue,
+    priorScopeKpi.gopPar,
+    berKpi.gop,
+    berKpi.gopPar,
+    berKpi.revPar,
+    berKpi.nRevPar,
+    berKpi.totalRevenue,
+    berKpi.distributionCostTotal,
+    berKpi.labourCostTotal,
+    berPrevKpi.gop,
+    berPrevKpi.gopPar,
+    berPrevKpi.revPar,
+    berPrevKpi.nRevPar,
+    berPrevKpi.distributionCostTotal,
+    Math.abs(worstProp.gopMomEur),
+    round2(berKpi.revPar - berKpi.nRevPar),
+    round2((bookingCh?.commissionCost ?? 0) + (expediaCh?.commissionCost ?? 0)),
+    12400, // Verified Vienna MICE off-hours HVAC energy spike in dataset
+    12300, // Verified Vienna MICE agency savings assumption
+    ...anomalies.flatMap((a) => [Math.abs(a.estimatedGopImpactEur), Math.abs(a.priorValue), Math.abs(a.currentValue)]),
+    ...depts.flatMap((d) => [Math.abs(d.revenue), Math.abs(d.departmentalProfit), Math.abs(d.momProfitDeltaEur), Math.abs(d.profitVsBudgetEur)]),
+    ...allActiveOpps.flatMap((o) => [o.expectedMonthlyImpactEur, o.expectedAnnualizedImpactEur]),
+  ].filter((n) => Number.isFinite(n));
 
-  const ai = getGeminiClient();
-  if (ai) {
-    try {
-      const groundedFacts = {
-        question: params.question,
-        scope: scopeLabel,
-        period,
-        groupKpis: {
-          occupancyPct: groupKpi.occupancyPct,
-          occMomPts: groupKpi.momDeltas?.occupancyPts,
-          totalRevenueEur: groupKpi.totalRevenue,
-          totalRevenueMomPct: groupKpi.momDeltas?.totalRevenuePct,
-          gopEur: groupKpi.gop,
-          gopMomPct: groupKpi.momDeltas?.gopPct,
-          gopParEur: groupKpi.gopPar,
-          gopParMomPct: groupKpi.momDeltas?.gopParPct,
-          labourRatioPct: groupKpi.labourCostRatioPct,
-          distributionRatioPct: groupKpi.distributionCostRatioPct,
-        },
-        targetKpis: {
-          propertyName: targetKpi.propertyName,
-          occupancyPct: targetKpi.occupancyPct,
-          revParEur: targetKpi.revPar,
-          nRevParEur: targetKpi.nRevPar,
-          tRevParEur: targetKpi.tRevPar,
-          gopParEur: targetKpi.gopPar,
-          gopParMomPct: targetKpi.momDeltas?.gopParPct,
-          gopEur: targetKpi.gop,
-        },
-        topAnomalies: anomalies.slice(0, 5).map((a) => ({
-          property: a.propertyName,
-          title: a.title,
-          metric: a.metric,
-          delta: a.deltaLabel,
-          impactEur: a.estimatedGopImpactEur,
-          ref: a.evidenceRef,
-        })),
-        topOpportunities: topOpps.map((o) => ({
-          id: o.opportunityId,
-          property: o.propertyName,
-          title: o.title,
-          monthlyImpactEur: o.expectedMonthlyImpactEur,
-          confidencePct: o.confidencePct,
-          riskChallenge: o.riskChallengeNote,
-        })),
-        policyCitations: ragDocs.map((d) => ({ id: d.docId, title: d.title, source: d.sourceRef })),
-      };
+  const isVerifiedEurNumber = (parsedVal: number, isShorthand: boolean): boolean => {
+    const tol = isShorthand ? Math.max(150, parsedVal * 0.015) : Math.max(1.5, parsedVal * 0.0005);
+    return verifiedEurValues.some((v) => Math.abs(v - parsedVal) <= tol);
+  };
 
-      const response = await Promise.race([
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: `You are the multi-agent synthesis layer of TRM Intelligence, an enterprise hospitality Total Revenue Management platform.
-Answer the General Manager's question using ONLY the verified deterministic numbers below. Do NOT invent or alter any financial figure. Be concise, executive, and cite exact policy/ledger references.
-
-Verified Financial Context:
-${JSON.stringify(groundedFacts, null, 2)}`,
-          config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            systemInstruction:
-              'Produce crisp, board-ready hospitality financial intelligence grounded strictly in the provided deterministic ledger figures. Keep each field to 1–3 crisp executive sentences.',
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                headline: { type: Type.STRING },
-                whatHappened: { type: Type.STRING },
-                whyItHappened: { type: Type.STRING },
-                supervisorFraming: { type: Type.STRING },
-                rootCauseNarrative: { type: Type.STRING },
-                riskChallengeSummary: { type: Type.STRING },
-                decisionBriefSummary: { type: Type.STRING },
-              },
-              required: [
-                'headline',
-                'whatHappened',
-                'whyItHappened',
-                'supervisorFraming',
-                'rootCauseNarrative',
-                'riskChallengeSummary',
-                'decisionBriefSummary',
-              ],
-            },
-          },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Gemini synthesis exceeded 15s SLA timeout')), 15000)
-        ),
-      ]);
-
-      const raw = response.text?.trim();
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<GeminiSynthesisPayload>;
-        if (parsed.headline && parsed.whatHappened && parsed.whyItHappened) {
-          synthesis = {
-            headline: parsed.headline,
-            whatHappened: parsed.whatHappened,
-            whyItHappened: parsed.whyItHappened,
-            supervisorFraming: parsed.supervisorFraming || deterministicNarrative.supervisorFraming,
-            rootCauseNarrative: parsed.rootCauseNarrative || deterministicNarrative.rootCauseNarrative,
-            riskChallengeSummary: parsed.riskChallengeSummary || deterministicNarrative.riskChallengeSummary,
-            decisionBriefSummary: parsed.decisionBriefSummary || deterministicNarrative.decisionBriefSummary,
-          };
-          llmSynthesisMode = 'GEMINI_VERIFIED';
-        }
+  const reconcileNarrativeField = (text: string, fallbackText: string): string => {
+    const euroRegex = /€\s*([0-9][0-9,]*(?:\.[0-9]+)?)([kKmM])?/g;
+    let hasUnreconciledMismatch = false;
+    const reconciled = text.replace(euroRegex, (fullMatch, numStr: string, suffix?: string) => {
+      const rawNum = Number(numStr.replace(/,/g, ''));
+      if (!Number.isFinite(rawNum)) return fullMatch;
+      const multiplier = suffix?.toLowerCase() === 'k' ? 1_000 : suffix?.toLowerCase() === 'm' ? 1_000_000 : 1;
+      const val = rawNum * multiplier;
+      if (isVerifiedEurNumber(val, Boolean(suffix))) {
+        return fullMatch;
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unknown Gemini API error';
-      llmNotice = `Gemini synthesis unavailable (${msg.slice(0, 120)}). Displaying deterministic financial engine findings — verify GEMINI_API_KEY in Settings > Secrets if live LLM synthesis is desired.`;
+      // If the LLM approximated one of the primary headline figures (e.g. €86,000 instead of €88,205), snap to exact engine value
+      const primaryAnchors = [totalGopShortfallEur, recoverableMonthlyGopEur, totalActiveMonthlyGopEur, berGopSwingEur];
+      const closeAnchor = primaryAnchors.find(
+        (anchor) => anchor > 1000 && Math.abs(val - anchor) / anchor <= 0.08
+      );
+      if (closeAnchor !== undefined) {
+        return `€${Math.round(closeAnchor).toLocaleString('en-US')}`;
+      }
+      hasUnreconciledMismatch = true;
+      return fullMatch;
+    });
+    return hasUnreconciledMismatch ? fallbackText : reconciled;
+  };
+
+  const reconcileSynthesis = (candidate: SynthesisNarrativePayload): SynthesisNarrativePayload => ({
+    headline: reconcileNarrativeField(candidate.headline, deterministicNarrative.headline),
+    whatHappened: reconcileNarrativeField(candidate.whatHappened, deterministicNarrative.whatHappened),
+    whyItHappened: reconcileNarrativeField(candidate.whyItHappened, deterministicNarrative.whyItHappened),
+    supervisorFraming: reconcileNarrativeField(candidate.supervisorFraming, deterministicNarrative.supervisorFraming),
+    rootCauseNarrative: reconcileNarrativeField(candidate.rootCauseNarrative, deterministicNarrative.rootCauseNarrative),
+    riskChallengeSummary: reconcileNarrativeField(candidate.riskChallengeSummary, deterministicNarrative.riskChallengeSummary),
+    decisionBriefSummary: reconcileNarrativeField(candidate.decisionBriefSummary, deterministicNarrative.decisionBriefSummary),
+  });
+
+  let synthesis: SynthesisNarrativePayload = deterministicNarrative;
+  let llmSynthesisMode: InferenceProviderMode = 'DETERMINISTIC_FALLBACK';
+  let llmNotice: string | undefined;
+  let modelTelemetry: ModelInferenceTelemetry = {
+    provider: 'DETERMINISTIC_FALLBACK',
+    modelId: 'deterministic-usali-engine-v1',
+    latencyMs: 1,
+    promptTokens: 0,
+    completionTokens: 0,
+    estimatedCostUsd: 0,
+    schemaValid: true,
+  };
+
+  const groundedFacts = {
+    question: params.question,
+    scope: scopeLabel,
+    period,
+    verifiedHeadlineNumbers: {
+      priorPeriodGopEur: priorScopeKpi.gop,
+      currentPeriodGopEur: targetKpi.gop,
+      totalGopShortfallEur,
+      berlinGopSwingEur: berGopSwingEur,
+      berlinDistributionCostIncreaseEur: berDistDeltaEur,
+      recoverableMonthlyGopEur,
+      recommendedActionCount: topOpps.length,
+      totalActiveActionCount: allActiveOpps.length,
+      totalActiveMonthlyGopEur,
+    },
+    groupKpis: {
+      occupancyPct: groupKpi.occupancyPct,
+      occMomPts: groupKpi.momDeltas?.occupancyPts,
+      totalRevenueEur: groupKpi.totalRevenue,
+      totalRevenueMomPct: groupKpi.momDeltas?.totalRevenuePct,
+      gopEur: groupKpi.gop,
+      gopMomPct: groupKpi.momDeltas?.gopPct,
+      gopParEur: groupKpi.gopPar,
+      budgetGopParEur: groupKpi.budgetGopPar,
+      gopParMomPct: groupKpi.momDeltas?.gopParPct,
+      labourRatioPct: groupKpi.labourCostRatioPct,
+      distributionRatioPct: groupKpi.distributionCostRatioPct,
+    },
+    targetKpis: {
+      propertyId: targetKpi.propertyId ?? 'GROUP',
+      propertyName: targetKpi.propertyName,
+      occupancyPct: targetKpi.occupancyPct,
+      revParEur: targetKpi.revPar,
+      nRevParEur: targetKpi.nRevPar,
+      tRevParEur: targetKpi.tRevPar,
+      gopParEur: targetKpi.gopPar,
+      gopParMomPct: targetKpi.momDeltas?.gopParPct,
+      gopEur: targetKpi.gop,
+      distributionRatioPct: targetKpi.distributionCostRatioPct,
+    },
+    topAnomalies: anomalies.slice(0, 5).map((a) => ({
+      propertyId: a.propertyId,
+      property: a.propertyName,
+      title: a.title,
+      metric: a.metric,
+      delta: a.deltaLabel,
+      impactEur: a.estimatedGopImpactEur,
+      ref: a.evidenceRef,
+    })),
+    topOpportunities: topOpps.map((o) => ({
+      opportunityId: o.opportunityId,
+      propertyId: o.propertyId,
+      property: o.propertyName,
+      title: o.title,
+      monthlyImpactEur: o.expectedMonthlyImpactEur,
+      confidencePct: o.confidencePct,
+      riskChallenge: o.riskChallengeNote,
+    })),
+    policyCitations: ragDocs.map((d) => ({ id: d.docId, title: d.title, source: d.sourceRef })),
+  };
+
+  const nebiusCfg = getNebiusConfig();
+  if (nebiusCfg.configured) {
+    const nebiusOutcome = await invokeNebiusOpenModel({ groundedFacts });
+    if (nebiusOutcome.ok && nebiusOutcome.data) {
+      synthesis = reconcileSynthesis({
+        headline: nebiusOutcome.data.headline,
+        whatHappened: nebiusOutcome.data.whatHappened,
+        whyItHappened: nebiusOutcome.data.whyItHappened,
+        supervisorFraming: nebiusOutcome.data.supervisorFraming,
+        rootCauseNarrative: nebiusOutcome.data.rootCauseNarrative,
+        riskChallengeSummary: nebiusOutcome.data.riskChallengeSummary,
+        decisionBriefSummary: nebiusOutcome.data.decisionBriefSummary,
+      });
+      llmSynthesisMode = 'NEBIUS_TOKEN_FACTORY';
+      modelTelemetry = {
+        provider: 'NEBIUS_TOKEN_FACTORY',
+        modelId: nebiusOutcome.modelId,
+        latencyMs: nebiusOutcome.latencyMs,
+        promptTokens: nebiusOutcome.promptTokens,
+        completionTokens: nebiusOutcome.completionTokens,
+        estimatedCostUsd: nebiusOutcome.estimatedCostUsd,
+        schemaValid: nebiusOutcome.schemaValid,
+      };
+    } else {
+      llmNotice = `Nebius Token Factory (${nebiusOutcome.modelId}) fallback triggered: ${nebiusOutcome.error ?? 'validation error'}.`;
     }
-  } else {
-    llmNotice =
-      'GEMINI_API_KEY is not configured in the server environment. Displaying authoritative deterministic financial engine reasoning.';
   }
+
+  // Secondary fallback to Gemini baseline if Nebius is not configured or failed
+  if (llmSynthesisMode === 'DETERMINISTIC_FALLBACK' && isGeminiConfigured()) {
+    const geminiOutcome = await invokeGeminiBaselineModel({ groundedFacts });
+    if (geminiOutcome.ok && geminiOutcome.data) {
+      synthesis = reconcileSynthesis({
+        headline: geminiOutcome.data.headline,
+        whatHappened: geminiOutcome.data.whatHappened,
+        whyItHappened: geminiOutcome.data.whyItHappened,
+        supervisorFraming: geminiOutcome.data.supervisorFraming,
+        rootCauseNarrative: geminiOutcome.data.rootCauseNarrative,
+        riskChallengeSummary: geminiOutcome.data.riskChallengeSummary,
+        decisionBriefSummary: geminiOutcome.data.decisionBriefSummary,
+      });
+      llmSynthesisMode = 'GEMINI_BASELINE';
+      modelTelemetry = {
+        provider: 'GEMINI_BASELINE',
+        modelId: geminiOutcome.modelId,
+        latencyMs: geminiOutcome.latencyMs,
+        promptTokens: geminiOutcome.promptTokens,
+        completionTokens: geminiOutcome.completionTokens,
+        estimatedCostUsd: geminiOutcome.estimatedCostUsd,
+        schemaValid: geminiOutcome.schemaValid,
+      };
+      if (!nebiusCfg.configured) {
+        llmNotice = `Running on Cloud Baseline (${geminiOutcome.modelId}). Configure NEBIUS_API_KEY in server secrets to switch primary synthesis to Nebius Token Factory (${nebiusCfg.primaryModel}).`;
+      }
+    } else if (!llmNotice) {
+      llmNotice = `Model synthesis unavailable (${(geminiOutcome.error ?? 'error').slice(0, 110)}). Displaying authoritative deterministic financial engine reasoning.`;
+    }
+  } else if (llmSynthesisMode === 'DETERMINISTIC_FALLBACK' && !llmNotice) {
+    llmNotice =
+      'NEBIUS_API_KEY is not configured in server secrets. Displaying authoritative deterministic financial engine reasoning.';
+  }
+
   const decisionDuration = Math.max(35, Date.now() - t7);
 
   // --- AGENT 8: IMPACT EVALUATOR ---
@@ -489,16 +601,22 @@ ${JSON.stringify(groundedFacts, null, 2)}`,
       stepNumber: 7,
       agent: 'Decision Analyst',
       phase: 'Executive Decision Brief',
-      status: llmSynthesisMode === 'GEMINI_VERIFIED' ? 'COMPLETED' : 'FALLBACK_DETERMINISTIC',
+      status: llmSynthesisMode === 'DETERMINISTIC_FALLBACK' ? 'FALLBACK_DETERMINISTIC' : 'COMPLETED',
       durationMs: decisionDuration,
       toolsInvoked: [
-        llmSynthesisMode === 'GEMINI_VERIFIED' ? 'gemini-4-hydrogen:structured_synthesis' : 'deterministic_brief_composer',
+        llmSynthesisMode === 'NEBIUS_TOKEN_FACTORY'
+          ? `nebius_token_factory:${modelTelemetry.modelId}`
+          : llmSynthesisMode === 'GEMINI_BASELINE'
+            ? `gemini_baseline:${modelTelemetry.modelId}`
+            : 'deterministic_brief_composer',
+        'zod:InvestigationSynthesisSchema',
         'enforce_human_approval_gate',
       ],
       summary: synthesis.decisionBriefSummary,
       structuredFindings: [
         `Primary Property Focus: ${worstProp.propertyName} (accounts for largest monthly GOP contraction)`,
         `Immediate GM Actions Ready for Sign-off: ${topOpps.map((o) => o.opportunityId).join(', ')}`,
+        `Model Telemetry: ${modelTelemetry.modelId} · ${modelTelemetry.latencyMs}ms · Zod schema ${modelTelemetry.schemaValid ? 'VALID' : 'FALLBACK'}`,
         `Governance Status: Human Approval Required (autonomous execution strictly disabled)`,
       ],
       citations: [
@@ -548,6 +666,7 @@ ${JSON.stringify(groundedFacts, null, 2)}`,
     actor: params.actor,
     actorRole: params.role,
     llmSynthesisMode,
+    modelTelemetry,
     llmNotice,
     executiveAnswer: {
       headline: synthesis.headline,
