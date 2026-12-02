@@ -30,7 +30,7 @@
 
 ### 0:40 – 1:00 · Ranked Opportunities, Human Approval & Closed-Loop Impact
 - **Action:** Click **Opportunity Center**.
-- **Point to the ranked list (`5 active opportunities`, `€167.4k/mo` total recovery potential):**
+- **Point to the ranked list (`5 active opportunities`, `€167.4k/mo` synthetic scenario-estimated opportunity potential):**
   - Top action: **`OPP-BER-001`** — *Deactivate Unapproved OTA Commission Boosters & Re-Fence Direct Corporate Rates* (`€56,304/mo` / `€563k annualized`, Priority `95`, High Confidence `89%`).
 - **Action:** Click **Approve** on `OPP-BER-001` (enter short GM note → confirm). Point to the live **Governance Audit Log** updating immediately with `OPPORTUNITY_APPROVED: OPP-BER-001`.
 - **Point to Observed Post-Implementation Baseline Comparison (`MEASURED`):**
