@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -18,6 +19,14 @@ import type {
 } from '../../shared/types.ts';
 import type { DetectedAnomaly, MonthlyTrendPoint, PropertyComparisonRow } from '../../server/engine/financialEngine.ts';
 import { formatEur, formatEurExact, formatPeriodLabel, formatSignedPct } from '../api.ts';
+import {
+  AnimatedNumber,
+  BrassHairline,
+  SILK_EASE,
+  STAGGER_CONTAINER,
+  STAGGER_ITEM,
+  TactileButton,
+} from './MotionPrimitives.tsx';
 
 export interface CommandCenterPayload {
   period: string;
@@ -33,6 +42,7 @@ export interface CommandCenterPayload {
 interface CommandCenterViewProps {
   data: CommandCenterPayload | null;
   loading: boolean;
+  isDark: boolean;
   onSelectProperty: (propertyId: string | null) => void;
   onNavigateInvestigation: (question?: string) => void;
   onNavigateOpportunities: (opportunityId?: string) => void;
@@ -42,6 +52,7 @@ interface CommandCenterViewProps {
 export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   data,
   loading,
+  isDark,
   onSelectProperty,
   onNavigateInvestigation,
   onNavigateOpportunities,
@@ -52,10 +63,10 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
       <div className="space-y-6">
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 bg-white border border-slate-200 rounded-lg animate-pulse" />
+            <div key={i} className="h-32 hotel-surface animate-pulse" />
           ))}
         </div>
-        <div className="h-80 bg-white border border-slate-200 rounded-lg animate-pulse" />
+        <div className="h-80 hotel-surface animate-pulse" />
       </div>
     );
   }
@@ -64,10 +75,33 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   const gopParDownWhileOccUp =
     kpis.momDeltas && kpis.momDeltas.occupancyPts > 2 && kpis.momDeltas.gopParPct < -4;
 
+  const chartColors = isDark
+    ? {
+        grid: '#242933',
+        axis: '#999389',
+        barPrimary: '#D4AF6A',
+        barSecondary: '#2C323E',
+        lineInk: '#F3EFE6',
+        tooltipBg: '#181C24',
+        tooltipBorder: '#373E4C',
+        tooltipText: '#F3EFE6',
+      }
+    : {
+        grid: '#EAE4D9',
+        axis: '#7A7266',
+        barPrimary: '#9C722E',
+        barSecondary: '#DDD6C9',
+        lineInk: '#191714',
+        tooltipBg: '#FFFFFF',
+        tooltipBorder: '#D2C9BA',
+        tooltipText: '#191714',
+      };
+
   const kpiCards = [
     {
       label: 'Total Revenue',
-      value: formatEur(kpis.totalRevenue, true),
+      rawValue: kpis.totalRevenue,
+      formatter: (n: number) => formatEur(n, true),
       sub: `Exact ${formatEur(kpis.totalRevenue)}`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.totalRevenuePct) : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.totalRevenuePct) : '—',
@@ -75,7 +109,8 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     },
     {
       label: 'Gross Operating Profit',
-      value: formatEur(kpis.gop, true),
+      rawValue: kpis.gop,
+      formatter: (n: number) => formatEur(n, true),
       sub: `Op. Profit ${formatEur(kpis.operatingProfit, true)} · ${kpis.gopMarginPct.toFixed(1)}% GOP`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.gopPct) : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.gopPct) : '—',
@@ -83,7 +118,8 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     },
     {
       label: 'GOPPAR',
-      value: formatEurExact(kpis.gopPar),
+      rawValue: kpis.gopPar,
+      formatter: (n: number) => formatEurExact(n),
       sub: `Budget ${formatEurExact(kpis.budgetGopPar)}`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.gopParPct) : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.gopParPct) : '—',
@@ -91,7 +127,8 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     },
     {
       label: 'RevPAR',
-      value: formatEurExact(kpis.revPar),
+      rawValue: kpis.revPar,
+      formatter: (n: number) => formatEurExact(n),
       sub: `NRevPAR ${formatEurExact(kpis.nRevPar)}`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.revParPct) : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.revParPct) : '—',
@@ -99,7 +136,8 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     },
     {
       label: 'TRevPAR',
-      value: formatEurExact(kpis.tRevPar),
+      rawValue: kpis.tRevPar,
+      formatter: (n: number) => formatEurExact(n),
       sub: `ADR ${formatEurExact(kpis.adr)}`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.tRevParPct) : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.tRevParPct) : '—',
@@ -107,7 +145,8 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     },
     {
       label: 'Occupancy',
-      value: `${kpis.occupancyPct.toFixed(1)}%`,
+      rawValue: kpis.occupancyPct,
+      formatter: (n: number) => `${n.toFixed(1)}%`,
       sub: `${kpis.roomsSoldTotal.toLocaleString('en-US')} / ${kpis.roomsAvailableTotal.toLocaleString('en-US')} nights`,
       mom: kpis.momDeltas ? formatSignedPct(kpis.momDeltas.occupancyPts, ' pts') : '—',
       yoy: kpis.yoyDeltas ? formatSignedPct(kpis.yoyDeltas.occupancyPts, ' pts') : '—',
@@ -119,26 +158,46 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     <div className="space-y-6">
       {/* Executive Divergence Callout when Occupancy rises while GOPPAR declines */}
       {gopParDownWhileOccUp && (
-        <div className="bg-white border border-red-200 rounded-lg p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-medium text-red-700">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: SILK_EASE }}
+          className="hotel-surface p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
+          style={{
+            borderColor: 'var(--signal-loss-border)',
+            backgroundColor: 'var(--bg-elevated)',
+          }}
+        >
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--signal-loss)]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>Profitability Anomaly Detected</span>
-              <span aria-hidden="true">·</span>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
               <span>{formatPeriodLabel(kpis.period)}</span>
-              <span aria-hidden="true">·</span>
+              <span className="text-[var(--border-strong)]" aria-hidden="true">
+                ·
+              </span>
               <span>{kpis.propertyName}</span>
             </div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              Occupancy increased {formatSignedPct(kpis.momDeltas!.occupancyPts, ' pts')} MoM and revenue grew{' '}
+            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] leading-snug">
+              Occupancy rose {formatSignedPct(kpis.momDeltas!.occupancyPts, ' pts')} MoM and revenue grew{' '}
               {formatSignedPct(kpis.momDeltas!.totalRevenuePct)}, yet GOPPAR declined{' '}
-              {formatSignedPct(kpis.momDeltas!.gopParPct)}.
+              <span className="italic text-[var(--signal-loss)]">
+                {formatSignedPct(kpis.momDeltas!.gopParPct)}
+              </span>
+              .
             </h2>
-            <p className="text-sm text-slate-600">
-              Operating costs, OTA distribution commissions (+{kpis.momDeltas!.distributionRatioPts.toFixed(1)} pts), and F&amp;B prime costs are eroding incremental volume. Run a multi-agent investigation to isolate root causes and quantify recovery actions.
+            <p className="text-sm text-[var(--text-secondary)] max-w-3xl">
+              Operating costs, OTA distribution commissions (+{kpis.momDeltas!.distributionRatioPts.toFixed(1)} pts),
+              and F&amp;B prime costs are eroding incremental volume. Run a multi-agent investigation to isolate root
+              causes and quantify recovery actions.
             </p>
           </div>
-          <button
+          <TactileButton
+            type="button"
+            variant="primary"
             onClick={() =>
               onNavigateInvestigation(
                 kpis.propertyId
@@ -146,54 +205,85 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                   : 'Why did our profitability decline this month despite increasing occupancy, and what should I do?'
               )
             }
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-5 py-2.5 text-sm"
           >
             <span>Investigate Root Cause</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+          </TactileButton>
+        </motion.div>
       )}
 
-      {/* 6-Column Primary KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      {/* 6-Column Primary KPI Strip with Chronograph Number Roll-Up */}
+      <motion.div
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+      >
         {kpiCards.map((card) => (
-          <div key={card.label} className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
-            <div className="text-xs font-medium text-slate-500">{card.label}</div>
-            <div className="mt-2 text-2xl font-semibold text-slate-900 font-mono tabular-nums tracking-tight">
-              {card.value}
+          <motion.div
+            key={card.label}
+            variants={STAGGER_ITEM}
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.18, ease: SILK_EASE }}
+            className="hotel-surface hotel-surface-interactive p-4 flex flex-col justify-between"
+          >
+            <div className="text-xs font-medium text-[var(--text-muted)]">{card.label}</div>
+            <div className="mt-2.5 text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
+              <AnimatedNumber value={card.rawValue} formatter={card.formatter} />
             </div>
-            <div className="mt-1 text-xs text-slate-500 font-mono tabular-nums truncate" title={card.sub}>
+            <div
+              className="mt-1 text-xs text-[var(--text-muted)] font-mono tabular-nums truncate"
+              title={card.sub}
+            >
               {card.sub}
             </div>
-            <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-mono tabular-nums">
-              <span className={card.positive ? 'text-emerald-700 font-medium' : 'text-red-700 font-medium'}>
+            <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono tabular-nums">
+              <span
+                className={
+                  card.positive ? 'text-[var(--signal-gain)] font-medium' : 'text-[var(--signal-loss)] font-medium'
+                }
+              >
                 MoM {card.mom}
               </span>
-              <span className="text-slate-500">YoY {card.yoy}</span>
+              <span className="text-[var(--text-muted)]">YoY {card.yoy}</span>
             </div>
-          </div>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
 
-      {/* Main Analytics Row: 12-Month Occupancy vs GOPPAR Divergence + Revenue by Department */}
+      <BrassHairline />
+
+      {/* Main Analytics Row: 13-Month Occupancy vs GOPPAR Divergence + Revenue by Department */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-7 bg-white border border-slate-200 rounded-lg p-5">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.08, ease: SILK_EASE }}
+          className="xl:col-span-7 hotel-surface p-5"
+        >
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
                 13-Month Occupancy vs. GOPPAR Divergence
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {kpis.propertyName} · Synthetic USALI ledger · Tracks volume growth against per-room operating profit
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-slate-600 shrink-0">
+            <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)] shrink-0">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 bg-[#1D4ED8] rounded-xs inline-block" />
+                <span
+                  className="w-2.5 h-2.5 rounded-xs inline-block"
+                  style={{ backgroundColor: chartColors.barPrimary }}
+                />
                 GOPPAR (€)
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-0.5 bg-slate-900 inline-block" />
+                <span
+                  className="w-3 h-0.5 inline-block"
+                  style={{ backgroundColor: chartColors.lineInk }}
+                />
                 Occupancy (%)
               </span>
             </div>
@@ -201,11 +291,16 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: chartColors.axis }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
                   yAxisId="left"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{ fontSize: 11, fill: chartColors.axis }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => `€${v}`}
@@ -214,45 +309,62 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                   yAxisId="right"
                   orientation="right"
                   domain={[55, 95]}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{ fontSize: 11, fill: chartColors.axis }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => `${v}%`}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#CBD5E1',
+                    backgroundColor: chartColors.tooltipBg,
+                    borderColor: chartColors.tooltipBorder,
+                    color: chartColors.tooltipText,
                     borderRadius: '8px',
                     fontSize: '12px',
                   }}
                 />
-                <Bar yAxisId="left" dataKey="gopPar" name="GOPPAR (€)" fill="#1D4ED8" radius={[3, 3, 0, 0]} maxBarSize={26} />
+                <Bar
+                  yAxisId="left"
+                  dataKey="gopPar"
+                  name="GOPPAR (€)"
+                  fill={chartColors.barPrimary}
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={24}
+                  animationDuration={520}
+                />
                 <Line
                   yAxisId="right"
                   type="monotone"
                   dataKey="occupancyPct"
                   name="Occupancy (%)"
-                  stroke="#0F172A"
+                  stroke={chartColors.lineInk}
                   strokeWidth={2}
-                  dot={{ r: 3, fill: '#0F172A' }}
+                  dot={{ r: 3, fill: chartColors.lineInk }}
+                  animationDuration={640}
                 />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="xl:col-span-5 bg-white border border-slate-200 rounded-lg p-5">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.14, ease: SILK_EASE }}
+          className="xl:col-span-5 hotel-surface p-5"
+        >
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Revenue &amp; Profit by Department</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                Revenue &amp; Profit by Department
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {formatPeriodLabel(kpis.period)} · Operated departmental revenue vs. profit (€)
               </p>
             </div>
             <button
               onClick={() => onNavigateProfitability(kpis.propertyId)}
-              className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-medium text-[var(--accent-brass)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Full P&amp;L
             </button>
@@ -269,10 +381,10 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 layout="vertical"
                 margin={{ top: 4, right: 16, left: 12, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} horizontal={false} />
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{ fontSize: 11, fill: chartColors.axis }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatEur(v, true)}
@@ -281,40 +393,62 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                   type="category"
                   dataKey="name"
                   width={76}
-                  tick={{ fontSize: 11, fill: '#334155' }}
+                  tick={{ fontSize: 11, fill: chartColors.axis }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   formatter={(value: unknown) => formatEur(Number(value))}
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#CBD5E1',
+                    backgroundColor: chartColors.tooltipBg,
+                    borderColor: chartColors.tooltipBorder,
+                    color: chartColors.tooltipText,
                     borderRadius: '8px',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="revenue" name="Revenue" fill="#CBD5E1" radius={[0, 3, 3, 0]} barSize={12} />
-                <Bar dataKey="profit" name="Dept Profit" fill="#0F172A" radius={[0, 3, 3, 0]} barSize={12} />
+                <Bar
+                  dataKey="revenue"
+                  name="Revenue"
+                  fill={chartColors.barSecondary}
+                  radius={[0, 3, 3, 0]}
+                  barSize={12}
+                  animationDuration={500}
+                />
+                <Bar
+                  dataKey="profit"
+                  name="Dept Profit"
+                  fill={chartColors.barPrimary}
+                  radius={[0, 3, 3, 0]}
+                  barSize={12}
+                  animationDuration={580}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </motion.div>
       </div>
 
-      {/* Profitability by Property Table */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+      {/* Profitability by Property Ledger Table */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.18, ease: SILK_EASE }}
+        className="hotel-surface overflow-hidden"
+      >
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">Profitability by Property</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Click any hotel row to isolate property-level metrics and departmental variances
+            <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+              Profitability by Property
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Select any hotel row to isolate property-level metrics and departmental variances
             </p>
           </div>
           {kpis.propertyId && (
             <button
               onClick={() => onSelectProperty(null)}
-              className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-medium text-[var(--accent-brass)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Reset to All 5 Properties
             </button>
@@ -323,7 +457,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-medium text-[var(--text-muted)]">
                 <th className="text-left py-2.5 px-5">Property</th>
                 <th className="text-right py-2.5 px-3">Occ %</th>
                 <th className="text-right py-2.5 px-3">Occ MoM</th>
@@ -337,7 +471,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 <th className="text-right py-2.5 px-5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {propertyComparison.map((row) => {
                 const isSelected = kpis.propertyId === row.propertyId;
                 return (
@@ -345,62 +479,74 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     key={row.propertyId}
                     onClick={() => onSelectProperty(isSelected ? null : row.propertyId)}
                     className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-blue-50/60' : 'hover:bg-slate-50'
+                      isSelected ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     <td className="py-3 px-5">
-                      <div className="font-medium text-slate-900">{row.propertyName}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-[var(--text-primary)]">{row.propertyName}</div>
+                      <div className="text-xs text-[var(--text-muted)]">
                         {row.city} · {row.roomsAvailable} rooms
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--text-primary)]">
                       {row.occupancyPct.toFixed(1)}%
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-mono tabular-nums ${
-                        row.occMomPts >= 0 ? 'text-emerald-700' : 'text-red-700'
+                        row.occMomPts >= 0 ? 'text-[var(--signal-gain)]' : 'text-[var(--signal-loss)]'
                       }`}
                     >
                       {formatSignedPct(row.occMomPts, ' pts')}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                       {formatEurExact(row.revPar)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                       {formatEurExact(row.nRevPar)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                       {formatEurExact(row.gopPar)}
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-mono tabular-nums font-medium ${
-                        row.gopParMomPct < -5 ? 'text-red-700' : row.gopParMomPct < 0 ? 'text-amber-700' : 'text-emerald-700'
+                        row.gopParMomPct < -5
+                          ? 'text-[var(--signal-loss)]'
+                          : row.gopParMomPct < 0
+                            ? 'text-[var(--signal-warn)]'
+                            : 'text-[var(--signal-gain)]'
                       }`}
                     >
                       {formatSignedPct(row.gopParMomPct)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-900">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[var(--text-primary)]">
                       {formatEur(row.gop)}
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-mono tabular-nums ${
-                        row.distributionRatioPct > 10 ? 'text-red-700 font-medium' : 'text-slate-700'
+                        row.distributionRatioPct > 10
+                          ? 'text-[var(--signal-loss)] font-medium'
+                          : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {row.distributionRatioPct.toFixed(1)}%
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-mono tabular-nums ${
-                        row.fbMarginPct < 15 ? 'text-red-700 font-medium' : 'text-slate-700'
+                        row.fbMarginPct < 15
+                          ? 'text-[var(--signal-loss)] font-medium'
+                          : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {row.fbMarginPct.toFixed(1)}%
                     </td>
-                    <td className="py-3 px-5 text-right text-xs font-medium">
-                      {row.statusFlag === 'ALERT' && <span className="text-red-700">Critical Alert</span>}
-                      {row.statusFlag === 'WATCH' && <span className="text-amber-700">Watch</span>}
-                      {row.statusFlag === 'ON_TRACK' && <span className="text-emerald-700">On Track</span>}
+                    <td className="py-3 px-5 text-right text-xs font-medium whitespace-nowrap">
+                      {row.statusFlag === 'ALERT' && (
+                        <span className="text-[var(--signal-loss)]">Critical Alert</span>
+                      )}
+                      {row.statusFlag === 'WATCH' && <span className="text-[var(--signal-warn)]">Watch</span>}
+                      {row.statusFlag === 'ON_TRACK' && (
+                        <span className="text-[var(--signal-gain)]">On Track</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -408,48 +554,59 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             </tbody>
           </table>
         </div>
-      </div>
+      </motion.div>
 
       {/* Bottom Split: Financial Alerts & Highest-Priority Opportunities */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Financial Alerts */}
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="hotel-surface overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Financial Alerts</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">Financial Alerts</h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Deterministic anomalies detected in {formatPeriodLabel(kpis.period)}
               </p>
             </div>
-            <span className="text-xs font-mono tabular-nums text-slate-500">{alerts.length} active</span>
+            <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">{alerts.length} active</span>
           </div>
           {alerts.length === 0 ? (
-            <div className="p-6 text-sm text-slate-500">
+            <div className="p-6 text-sm text-[var(--text-muted)]">
               No threshold anomalies detected for the selected property and reporting period.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {alerts.slice(0, 5).map((alert) => (
-                <div key={alert.anomalyId} className="px-5 py-3.5 flex items-start justify-between gap-4">
+                <div
+                  key={alert.anomalyId}
+                  className="px-5 py-3.5 hover:bg-[var(--bg-hover)] transition-colors flex items-start justify-between gap-4"
+                >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs">
                       <span
                         className={`font-medium ${
-                          alert.severity === 'CRITICAL' ? 'text-red-700' : 'text-amber-700'
+                          alert.severity === 'CRITICAL'
+                            ? 'text-[var(--signal-loss)]'
+                            : 'text-[var(--signal-warn)]'
                         }`}
                       >
                         {alert.severity === 'CRITICAL' ? 'Critical' : 'High'}
                       </span>
-                      <span className="text-slate-300" aria-hidden="true">·</span>
-                      <span className="text-slate-600">{alert.propertyName}</span>
-                      <span className="text-slate-300" aria-hidden="true">·</span>
-                      <span className="font-mono text-slate-500">{alert.evidenceRef}</span>
+                      <span className="text-[var(--border-strong)]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-[var(--text-secondary)]">{alert.propertyName}</span>
+                      <span className="text-[var(--border-strong)]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="font-mono text-[var(--text-muted)]">{alert.evidenceRef}</span>
                     </div>
-                    <div className="mt-1 text-sm font-medium text-slate-900">{alert.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-600 font-mono tabular-nums">{alert.deltaLabel}</div>
+                    <div className="mt-1 text-sm font-medium text-[var(--text-primary)]">{alert.title}</div>
+                    <div className="mt-0.5 text-xs text-[var(--text-secondary)] font-mono tabular-nums">
+                      {alert.deltaLabel}
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-mono tabular-nums font-semibold text-red-700">
+                    <div className="text-sm font-mono tabular-nums font-semibold text-[var(--signal-loss)]">
                       {formatEur(alert.estimatedGopImpactEur)}
                     </div>
                     <button
@@ -458,7 +615,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                           `Why did ${alert.propertyName} experience ${alert.title.toLowerCase()} in ${alert.period}, and what should we do?`
                         )
                       }
-                      className="mt-1 text-xs font-medium text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
+                      className="mt-1 text-xs font-medium text-[var(--accent-brass)] hover:underline cursor-pointer whitespace-nowrap"
                     >
                       Investigate
                     </button>
@@ -470,31 +627,33 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         </div>
 
         {/* Highest-Priority Opportunities */}
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="hotel-surface overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-slate-900">Highest-Priority Opportunities</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                Highest-Priority Opportunities
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Ranked by expected GOP recovery, confidence, and realization speed
               </p>
             </div>
             <button
               onClick={() => onNavigateOpportunities()}
-              className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-medium text-[var(--accent-brass)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               View All
             </button>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[var(--border-subtle)]">
             {topOpportunities.map((opp) => (
               <div
                 key={opp.opportunityId}
                 onClick={() => onNavigateOpportunities(opp.opportunityId)}
-                className="px-5 py-3.5 hover:bg-slate-50 cursor-pointer flex items-start justify-between gap-4 transition-colors"
+                className="px-5 py-3.5 hover:bg-[var(--bg-hover)] cursor-pointer flex items-start justify-between gap-4 transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span className="font-mono text-slate-700">{opp.opportunityId}</span>
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                    <span className="font-mono text-[var(--text-secondary)]">{opp.opportunityId}</span>
                     <span aria-hidden="true">·</span>
                     <span>{opp.propertyName}</span>
                     <span aria-hidden="true">·</span>
@@ -502,26 +661,26 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     <span aria-hidden="true">·</span>
                     <span
                       className={
-                        opp.status === 'APPROVED'
-                          ? 'text-emerald-700 font-medium'
+                        opp.status === 'APPROVED' || opp.status === 'MEASURED'
+                          ? 'text-[var(--signal-gain)] font-medium'
                           : opp.status === 'REJECTED'
-                          ? 'text-slate-500'
-                          : 'text-[#1D4ED8] font-medium'
+                            ? 'text-[var(--text-muted)]'
+                            : 'text-[var(--accent-brass)] font-medium'
                       }
                     >
                       {opp.status.replace('_', ' ')}
                     </span>
                   </div>
-                  <div className="mt-1 text-sm font-medium text-slate-900 truncate">{opp.title}</div>
-                  <div className="mt-0.5 text-xs text-slate-500">
+                  <div className="mt-1 text-sm font-medium text-[var(--text-primary)] truncate">{opp.title}</div>
+                  <div className="mt-0.5 text-xs text-[var(--text-muted)]">
                     Confidence {opp.confidencePct}% · Effort {opp.implementationEffort} · Risk {opp.riskLevel}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-mono tabular-nums font-semibold text-emerald-700">
+                  <div className="text-sm font-mono tabular-nums font-semibold text-[var(--signal-gain)]">
                     +{formatEur(opp.expectedMonthlyImpactEur)}/mo
                   </div>
-                  <div className="text-xs font-mono tabular-nums text-slate-500">
+                  <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                     {formatEur(opp.expectedAnnualizedImpactEur)}/yr
                   </div>
                 </div>
